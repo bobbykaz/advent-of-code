@@ -2,7 +2,7 @@ namespace y26 {
     public class D4: AoCDay {
 
         public D4(): base(26, 4) {
-            _DebugPrinting = true;
+            _DebugPrinting = false;
         }
         
         public override string P1()
@@ -121,10 +121,40 @@ namespace y26 {
             return lineNoWilds.Count;
         }
         
-        public override string P2()
-        {
+        public override string P2() {
+            _DebugPrinting = true;
             var lines = InputAsLines();
-            var result = 1;
+            var superline = string.Join("", lines);
+            for (int size = 1; size < superline.Length; size++) {
+                var pattern = new string('?', size).ToCharArray().ToList();
+                PrintLn($"Starting pattern {string.Join("",pattern)}");
+                var earlyExit = false;
+                for (int i = 0; i < superline.Length; i++) {
+                    var patternIndex = i % size;
+                    var patternChar = pattern[patternIndex];
+                    var barcodeChar = superline[i];
+                    if (patternChar == barcodeChar) {
+                        // great, keep going
+                    } else {
+                        if (patternChar == '?') {
+                            //PrintLn($"  Updating pattern {patternIndex} to {barcodeChar} [{string.Join("",pattern)}]");
+                            pattern[patternIndex] = barcodeChar;
+                        } else if (barcodeChar == '?') {
+                            // also great, keep going
+                        } else {
+                            // the current pattern we have doesnt work, start over
+                            PrintLn($"  Pattern broke at {i}: {patternChar}!= {barcodeChar} [{string.Join("",pattern)}]");
+                            earlyExit = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!earlyExit) {
+                    return $"result {size}";
+                }
+            }
+            var result =-1;
             return $"result {result}";
         }
 
