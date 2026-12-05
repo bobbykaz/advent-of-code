@@ -6,6 +6,6 @@
         var inputRoot = "../input";
         InputLoader.Init(token, inputRoot);
 
-        await new y26.D5().Run();
+        await new y26.D6().Run();
     }
 }
