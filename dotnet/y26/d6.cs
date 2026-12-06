@@ -1,3 +1,4 @@
+using Grids;
 using Vec;
 
 namespace y26 {
@@ -97,7 +98,7 @@ namespace y26 {
                     //PrintLn($"{edge.Id} removal; neighbors: {string.Join(",", edge.Neighbors)}");
                     removeNode(edge, SeenMap);
                 }
-                //PrintLn($"{edges.Count()} nodes removed from shell {shellsRm}");
+                PrintLn($"{edges.Count()} nodes removed from shell {shellsRm}");
                 shellsRm++;
             }
             
@@ -146,8 +147,45 @@ namespace y26 {
                 parse(line);
             }
             
+            var corners = SeenMap.Values.Where(n => n.IsCorner()).ToList();
+            var c1 = corners[0];
+            var c2 = corners[1];
+            var c3 = corners[2];
+            var c4 = corners[3];
+            var d2 = bfsDist(c1.Id,c2.Id);
+            var d3 = bfsDist(c1.Id,c3.Id); 
+            var d4 = bfsDist(c1.Id,c4.Id);
+            //925--1075
+            // |    |
+            //98---758
+            var min = Math.Min(Math.Min(d2, d3), d4);
+            PrintLn($"({string.Join(",",corners.Select(c => c.Id))})|{d2}|{d3}|{d4}");
+            // 40x40 square
+            var g = Utilties.NGrid(40, 40, -1);
+            
+            // Set coordinates from one corner to the next, then fill in the grid down.
+            // get coords for 1,2,3, 2026
+            // translate [1] to the right spot, see if the other nodes are in the right spot
+            // if not, flip / rotate
+            
             PrintLn($"Parsing done; {SeenMap.Count} nodes");
             
+            return $"uh oh, didnt find it";
+        }
+        
+         private void failedTriangulation() {
+            var targetId = 2026;
+            var v1 = new Vec2(47,30);
+            var v2 = new Vec2(29,59);
+            var v3 = new Vec2(56,35);
+            
+            if (_UseSample) {
+                targetId = 7;
+                v1 = new Vec2(11,20);
+                v2 = new Vec2(10,22);
+                v3 = new Vec2(12,20);
+            }
+            // doesnt account for orientation i think?
             var n1 = SeenMap[1];
             n1.SetCoords(v1.X,v1.Y);
             
@@ -196,8 +234,6 @@ namespace y26 {
             }
             
             //12 answers, nope
-            
-            return $"uh oh, didnt find it";
         }
 
     }
