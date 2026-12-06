@@ -132,6 +132,53 @@ namespace y26 {
             throw new Exception("not found");
         }
         
+        private void setFirstRowCoords() {
+            var corners = SeenMap.Values.Where(n => n.IsCorner()).ToList();
+            var c1 = corners[0];
+            var c2 = corners[1];
+            var c3 = corners[2];
+            var c4 = corners[3];
+            var d2 = bfsDist(c1.Id,c2.Id);
+            var d3 = bfsDist(c1.Id,c3.Id); 
+            var d4 = bfsDist(c1.Id,c4.Id);
+            var min = Math.Min(Math.Min(d2, d3), d4);
+            
+            PrintLn($"({string.Join(",",corners.Select(c => c.Id))})|{d2}|{d3}|{d4}");
+            var dPairs = new List<(LN, long)> { (c2,d2), (c3,d3), (c4,d4) };
+            var nonDiagPairs = dPairs.Where(t => t.Item2 == min).ToList();
+            PrintLn($"{string.Join("...", nonDiagPairs.Select(t => t.Item1))}");
+
+            vat target = nonDiagPairs.First();
+            var distToCorner = min;
+            var (cX, cY) = (0,0);
+            var current = c1;
+            current.SetCoords(cx,cy);
+
+            while(target.Id != current.Id) {
+                distToCorner--;
+                var found = false;
+                foreach(var nId in current.Neighbors) {
+                    var next = SeenMap[nId];
+                    if(next.IsEdge() && next.CoordsUnknown) {
+                        var nextDist = bfsDist(nId, target.Id);
+                        if(nextDist == distToCorner) {
+                            found = true;
+                            current = next;
+                            break;
+                        }
+                    }
+                }
+                if(!found){
+                    throw new Exception("uh oh");
+                }
+
+                cX++;
+                current.SetCoords(cX, cY);
+            }
+
+            PrintLn($"Final {cX}, {cY}");
+        }
+
         public override string P2() {
             var targetId = 2026;
             var v1 = new Vec2(47,30);
@@ -150,26 +197,9 @@ namespace y26 {
             foreach (var line in lines) {
                 parse(line);
             }
+
             
-            var corners = SeenMap.Values.Where(n => n.IsCorner()).ToList();
-            var c1 = corners[0];
-            var c2 = corners[1];
-            var c3 = corners[2];
-            var c4 = corners[3];
-            var d2 = bfsDist(c1.Id,c2.Id);
-            var d3 = bfsDist(c1.Id,c3.Id); 
-            var d4 = bfsDist(c1.Id,c4.Id);
-            var min = Math.Min(Math.Min(d2, d3), d4);
-            
-            PrintLn($"({string.Join(",",corners.Select(c => c.Id))})|{d2}|{d3}|{d4}");
-            var dPairs = new List<(LN, long)> { (c2,d2), (c3,d3), (c4,d4) };
-            var nonDiagPairs = dPairs.Where(t => t.Item2 == min).ToList();
-            PrintLn($"{string.Join("...", nonDiagPairs.Select(t => t.Item1))}");
-            var distToCorner = min;
-            var (cX, cY) = (0,0);
-            var current = c1;
-            
-            
+            setFirstRowCoords();
             
             // 40x40 square
             var g = Utilties.NGrid(41, 41, -1);
