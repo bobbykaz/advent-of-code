@@ -63,6 +63,12 @@ public class Utilties {
 
         return g;
     }
+    
+    public static Grid<long> NGridLong(int w, int h, long def) {
+        var g = new Grid<long>(w,h,def);
+
+        return g;
+    }
 
     public static List<T> StringToNums<T>(string str, string separator = ",") where T: IParsable<T> {
         var pts = str.Split(separator);

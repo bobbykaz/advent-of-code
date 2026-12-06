@@ -10,8 +10,8 @@ namespace y26 {
         }
 
         private record LN(long Id) {
-            public long X { get; set; } = -1;
-            public long Y { get; set; } = -1;
+            public int X { get; set; } = -1;
+            public int Y { get; set; } = -1;
             public HashSet<long> Neighbors = [];
             
             public bool IsCorner() {
@@ -23,8 +23,8 @@ namespace y26 {
             }
 
             public void SetCoords(long x, long y) {
-                X = x;
-                Y = y;
+                X = (int)x;
+                Y = (int)y;
             }
             
             public bool IsNonCornerEdge() {
@@ -148,11 +148,11 @@ namespace y26 {
             var nonDiagPairs = dPairs.Where(t => t.Item2 == min).ToList();
             PrintLn($"{string.Join("...", nonDiagPairs.Select(t => t.Item1))}");
 
-            vat target = nonDiagPairs.First();
+            var target = nonDiagPairs.First().Item1;
             var distToCorner = min;
             var (cX, cY) = (0,0);
             var current = c1;
-            current.SetCoords(cx,cy);
+            current.SetCoords(cX,cY);
 
             while(target.Id != current.Id) {
                 distToCorner--;
@@ -180,11 +180,71 @@ namespace y26 {
         }
 
         private void fillInCoords() {
+            var thisRun = SeenMap.Values.Where(n => !n.CoordsUnknown).ToList();
+            var nextRun = new List<LN>();
+            bool keepGoing = true;
+            int runs = 0;
+            while (keepGoing) {
+                nextRun = [];
+
+                foreach (var node in thisRun) {
+                    var unknownNeighbors = node.Neighbors.Select(n => SeenMap[n])
+                        .Where(n => n.CoordsUnknown).ToList();
+
+                    if (!unknownNeighbors.Any()) {
+                        PrintLn($"No remaining neighbors from {node} @ {node.X},{node.Y}");
+                    } else if (unknownNeighbors.Count != 1) {
+                        PrintLn($"More than one neighbor? {node} @ {node.X},{node.Y}; values {string.Join(",",unknownNeighbors)}");
+                    }
+                    else {
+                        var unk = unknownNeighbors.First();
+                        unk.SetCoords(node.X,node.Y+1);
+                        nextRun.Add(unk);
+                    }
+                }
+
+                runs++;
+                thisRun = nextRun;
+                keepGoing = thisRun.Any();
+                PrintLn($"run: {runs} - keep goings? {keepGoing}");
+            }
             // grab all items with set coords - its the first row
             // each item should have exactly 1 unset neighbor - its the same coord, with +1 Y)
             // iterate a row at a time, filling in the coords and those filled in items become the next row.
         }
 
+        private bool check(Vec2 v1, Vec2 v2, Vec2 v3, Grid<long> g) {
+            var c1 = GetCellWithId(1, g);
+            var c2 = GetCellWithId(2, g);
+            var c3 = GetCellWithId(3, g);
+            var dx = v1.X - c1.R;
+            var dy = v1.Y - c1.C;
+            PrintLn($"Cell1 {c1} - {v1} = ({dx}, {dy})");
+            
+            var (adj2x,adj2y) = (c2.R + dx, c2.C + dy);
+            var (adj3x,adj3y) = (c3.R + dx, c3.C + dy);
+
+            if (adj2x == v2.X && adj2y == v2.Y && adj3x == v3.X && adj3x == v3.Y) {
+                var final = GetCellWithId(2026, g);
+                PrintLn($"Found it! {final}");
+                return true;
+            }
+            return false;
+        }
+
+        private Cell<long> GetCellWithId(long id, Grid<long> grid) {
+            Cell<long>? cell = null;
+            grid.ForEachRowCol((r, c, v) => {
+                if (v == id) {
+                    var result = grid.GetCellIfValid(r, c);
+                    if (result.HasValue) {
+                        cell = result.Value;
+                    }
+                }
+            });
+            return cell.Value;
+        }
+        
         public override string P2() {
             var targetId = 2026;
             var v1 = new Vec2(47,30);
@@ -203,20 +263,33 @@ namespace y26 {
             foreach (var line in lines) {
                 parse(line);
             }
+            PrintLn($"Parsing done; {SeenMap.Count} nodes");
 
             
             setFirstRowCoords();
+            fillInCoords();
             
             // 40x40 square
-            var g = Utilties.NGrid(41, 41, -1);
-            
-            
-            // Set coordinates from one corner to the next, then fill in the grid down.
-            // get coords for 1,2,3, 2026
-            // translate [1] to the right spot, see if the other nodes are in the right spot
-            // if not, flip / rotate
-            
-            PrintLn($"Parsing done; {SeenMap.Count} nodes");
+            var g = Utilties.NGridLong(41, 41, -1);
+            foreach (var n in SeenMap.Values) {
+                g.G[n.X][n.Y] = n.Id;
+            }
+
+            check(v1, v2, v3, g);
+            g = GridUtilities.RotateGrid90Deg(g, -1);
+            check(v1, v2, v3, g);
+            g = GridUtilities.RotateGrid90Deg(g, -1);
+            check(v1, v2, v3, g);
+            g = GridUtilities.RotateGrid90Deg(g, -1);
+            check(v1, v2, v3, g);
+            g = GridUtilities.MirrorGridOverRows(g, -1);
+            check(v1, v2, v3, g);
+            g = GridUtilities.RotateGrid90Deg(g, -1);
+            check(v1, v2, v3, g);
+            g = GridUtilities.RotateGrid90Deg(g, -1);
+            check(v1, v2, v3, g);
+            g = GridUtilities.RotateGrid90Deg(g, -1);
+            check(v1, v2, v3, g);
             
             return $"uh oh, didnt find it";
         }
