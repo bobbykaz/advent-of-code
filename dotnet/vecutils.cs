@@ -36,6 +36,10 @@ namespace Vec {
             return new Vec2(a.X % b.X, a.Y % b.Y);
         }
         
+        public long ManhattanDistance(Vec2 other) {
+            return Math.Abs(other.X - X) + Math.Abs(other.Y - Y);
+        }
+        
         public override string ToString()
         {
             return $"({X}, {Y})";
