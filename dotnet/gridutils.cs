@@ -1,6 +1,3 @@
-using System.Data;
-using System.Diagnostics.CodeAnalysis;
-
 namespace Grids {
     public enum Dir {
         N, S, E, W, NE, NW, SE, SW
@@ -450,6 +447,27 @@ namespace Grids {
                 Dir.SW => Dir.NE,
                 _ => throw new Exception("bad dir")
             };
+        }
+
+        public static Grid<T> RotateGrid90Deg<T>(Grid<T> grid, T defaultValue) {
+            var rotated = new Grid<T>(grid.Height, grid.Width, defaultValue);
+            //first row becomes rightmost column. Second row becomes next column to the left, etc
+            for (int r = 0; r < grid.Height; r++) {
+                for (int c = 0; c < grid.Width; c++) {
+                    rotated.G[c][grid.Height - r - 1] = grid.G[r][c];
+                }
+            }
+            return rotated;
+        }
+        
+        public static Grid<T> MirrorGridOverRows<T>(Grid<T> grid, T defaultValue) {
+            var mirrored = new Grid<T>(grid.Width, grid.Height, defaultValue);
+            for (int r = 0; r < grid.Height; r++) {
+                for (int c = 0; c < grid.Width; c++) {
+                    mirrored.G[grid.Height - r - 1][c] = grid.G[r][c];
+                }
+            }
+            return mirrored;
         }
     }
 }

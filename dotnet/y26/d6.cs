@@ -34,6 +34,10 @@ namespace y26 {
             public bool IsEdge() {
                 return IsNonCornerEdge() || IsCorner();
             }
+
+            public override string ToString() {
+                return $"[{Id}; ({string.Join(", ", Neighbors)})]";
+            }
         }
 
         private Dictionary<long, LN> SeenMap = [];
@@ -155,13 +159,21 @@ namespace y26 {
             var d2 = bfsDist(c1.Id,c2.Id);
             var d3 = bfsDist(c1.Id,c3.Id); 
             var d4 = bfsDist(c1.Id,c4.Id);
-            //925--1075
-            // |    |
-            //98---758
             var min = Math.Min(Math.Min(d2, d3), d4);
+            
             PrintLn($"({string.Join(",",corners.Select(c => c.Id))})|{d2}|{d3}|{d4}");
+            var dPairs = new List<(LN, long)> { (c2,d2), (c3,d3), (c4,d4) };
+            var nonDiagPairs = dPairs.Where(t => t.Item2 == min).ToList();
+            PrintLn($"{string.Join("...", nonDiagPairs.Select(t => t.Item1))}");
+            var distToCorner = min;
+            var (cX, cY) = (0,0);
+            var current = c1;
+            
+            
+            
             // 40x40 square
-            var g = Utilties.NGrid(40, 40, -1);
+            var g = Utilties.NGrid(41, 41, -1);
+            
             
             // Set coordinates from one corner to the next, then fill in the grid down.
             // get coords for 1,2,3, 2026
