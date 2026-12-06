@@ -226,7 +226,8 @@ namespace y26 {
 
             if (adj2x == v2.X && adj2y == v2.Y && adj3x == v3.X && adj3y == v3.Y) {
                 var final = GetCellWithId(2026, g);
-                PrintLn($"Found it! {final}");
+                var (tx, ty) = (final.R + dx, final.C + dy);
+                PrintLn($"Found it! {final} + {dx}, {dy} = {tx}, {ty}");
                 return true;
             }
             return false;
