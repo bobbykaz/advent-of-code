@@ -224,7 +224,7 @@ namespace y26 {
             var (adj2x,adj2y) = (c2.R + dx, c2.C + dy);
             var (adj3x,adj3y) = (c3.R + dx, c3.C + dy);
 
-            if (adj2x == v2.X && adj2y == v2.Y && adj3x == v3.X && adj3x == v3.Y) {
+            if (adj2x == v2.X && adj2y == v2.Y && adj3x == v3.X && adj3y == v3.Y) {
                 var final = GetCellWithId(2026, g);
                 PrintLn($"Found it! {final}");
                 return true;
