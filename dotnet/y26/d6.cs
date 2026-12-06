@@ -179,6 +179,12 @@ namespace y26 {
             PrintLn($"Final {cX}, {cY}");
         }
 
+        private void fillInCoords() {
+            // grab all items with set coords - its the first row
+            // each item should have exactly 1 unset neighbor - its the same coord, with +1 Y)
+            // iterate a row at a time, filling in the coords and those filled in items become the next row.
+        }
+
         public override string P2() {
             var targetId = 2026;
             var v1 = new Vec2(47,30);
