@@ -1,4 +1,5 @@
 using Vec;
+using SkiaSharp;
 
 namespace y26 {
     public class D7: AoCDay {
@@ -62,27 +63,71 @@ namespace y26 {
             foreach(var l in lines) {
                 q.Enqueue(l);
             }
+            
             while(q.Any()) {
                 var next = q.Dequeue();
                 bool parsed = parseIsAt(next) 
                 || parseBetween(next) 
                 || parseFrom(next);
                 if(!parsed) {
+                    if (Map.ContainsKey("SHOVEL")) {
+                        break;
+                    }
                     q.Enqueue(next);
                 }
             }
-
-            var dist = 0L;
             
             return $"result {Map["SHOVEL"]}";
         }
         
-        public override string P2()
-        {
-            var lines = InputAsLines();
-            var prog = lines[0].ToCharArray().ToList();
+        public override string P2() {
+            foreach (var p in Map.Values) {
+                foreach (var p2 in Map.Values) {
+                    var dist = p.ManhattanDistance(p2);
+                    if (dist < 10) {
+                        PrintLn($"{p} is near {p2}");
+                    }
+                }
+            }
+            var item = Map.Values.First();
+            var (minx, miny, maxx, maxy) = (item.X, item.Y, item.X, item.Y);
+            foreach (var p in Map.Values) {
+                if(p.X < minx)
+                    minx = p.X;
+                if(p.X > maxx)
+                    maxx = p.X;
+                
+                if(p.Y < miny)
+                    miny = p.Y;
+                if(p.Y > maxy)
+                    maxy = p.Y;
+            }
+            
+            PrintLn($"Min ({minx},  {miny}) and Max ({maxx},{maxy})");
 
-            return $"result {0}";
+            Vec2 offset = new Vec2(minx, miny);
+
+            var width = maxx - minx;
+            var height = maxy - miny;
+            PrintLn($"width = {width}, height = {height}");
+            var bitmap = new SKBitmap((int) width/10 + 2, (int) height/10 + 2);
+            using var canvas = new SKCanvas(bitmap);
+
+            // Draw a single red pixel at (10, 10)
+            canvas.Clear(SKColors.Gray);
+            foreach (var p in Map.Values) {
+                var target = p - offset;
+                //PrintLn($"Target ({target}) from {p}");
+                bitmap.SetPixel((int)target.X/10, (int)target.Y/10, SKColors.Red);    
+            }
+            
+
+            // Save to file
+            using var stream = File.OpenWrite("output.png");
+            // Format options: Png, Jpeg, Webp, etc. Quality ranges from 0 to 100.
+            bitmap.Encode(stream, SKEncodedImageFormat.Png, 100);
+
+            return "done";
         }
 
     }
