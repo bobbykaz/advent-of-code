@@ -91,15 +91,32 @@ namespace y26 {
             Between
         }
 
-        private record Rule(Op op, Vec2 Detail, List<String> Parents) {
-            public static Rule ParseAt(string line) {
+        private record Rule(Op op, Vec2? Detail, List<String> Parents) {
+            public static (String, Rule) ParseAt(string line) {
+                var pts = line.Split(" is ");
+                var id = pts[0];
+                var phrase = pts[1].Split(" ");
+                if(phrase[0] == "at") {
+                    return (id, new Rule(Op.At, Vec2.Parse(phrase[1]), []));
+                }
+
+                throw new ArgumentException($"{line} is not an 'At' rule");
+            }
+            
+            public static (String, Rule) ParseFrom(string line) {
                 throw new NotImplementedException();
             }
-            public static Rule ParseFrom(string line) {
-                throw new NotImplementedException();
-            }
-            public static Rule ParseBetween(string line) {
-                throw new NotImplementedException();
+            public static (String, Rule) ParseBetween(string line) {
+                var pts = line.Split(" is ");
+                var id = pts[0];
+                var phrase = pts[1].Split(" ");
+                if(phrase[0] == "between") {
+                    var oid1 = phrase[1];
+                    var oid2 = phrase[3];
+                    
+                    return (id, new Rule(Op.Between, null, new List<string>{oid1, oid2}));
+                }
+                throw new ArgumentException($"{line} is not an 'At' rule");
             }
         }
         
