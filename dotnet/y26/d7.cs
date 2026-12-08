@@ -92,6 +92,19 @@ namespace y26 {
         }
 
         private record Rule(string Id, Op op, Vec2? Detail, List<String> Parents) {
+            
+            public override string ToString() {
+                switch (op) {
+                    case Op.At:
+                        return $"{Id} = {Detail}";
+                    case Op.Between:
+                        return $"{Id} = between {Parents.First()} and {Parents.Last()}";
+                    case Op.From:
+                        return $"{Id} = {Parents.First()} + {Detail}";
+                }
+                throw new ArgumentException($"{op} was not expected");
+            }
+            
             public static Rule ParseAt(string line) {
                 var pts = line.Split(" is ");
                 var id = pts[0];
@@ -128,9 +141,8 @@ namespace y26 {
                 throw new ArgumentException($"{line} is not an 'At' rule");
             }
         }
-        
-        public override string P2() {
-            _DebugPrinting = true;
+
+        private List<Rule> ParseRules() {
             List<Rule> rules = [];
             var lines = InputAsLines();
             // parse all rules
@@ -146,17 +158,58 @@ namespace y26 {
                     rules.Add(rule);
                 }
             }
-            // find all rules only related to X
-            Dictionary<string, List<Rule>> NodeRules = [];
-            foreach(var r in rules) {
-                if(!NodeRules.ContainsKey(r.Id))
-                    NodeRules[r.Id] = [];
-                foreach(var p in r.Parents){
-                    if(!NodeRules.ContainsKey(p)) 
-                        NodeRules[p] = [];
+            
+            PrintLn($"Total rules: {rules.Count}");
+            return rules;
+        }
+
+        private List<Rule> FindRulesRelatedToX(List<Rule> rules) {
+            var nodesRelatedToX = new HashSet<String>();
+            var q = new Queue<string>();
+            q.Enqueue("X");
+            nodesRelatedToX.Add("X");
+            
+            while (q.Any()) {
+                var next = q.Dequeue();
+                foreach (var r in rules) {
+                    //if the rule target or any parents matches the target letter, add everything to the queue/set
+                    if (r.Id == next || r.Parents.Contains(next)) {
+                        if (nodesRelatedToX.Add(r.Id)) {
+                            q.Enqueue(r.Id);
+                        }
+
+                        foreach (var p in r.Parents) {
+                            if (nodesRelatedToX.Add(p)) {
+                                q.Enqueue(p);
+                            }
+                        }
+                    } 
                 }
             }
-            //var nodesRelatedToX = 
+            
+            PrintLn($"Nodes Related to X: {nodesRelatedToX.Count}");
+
+            var rulesRelatedToX = new List<Rule>();
+            foreach (var r in rules) {
+                if(nodesRelatedToX.Contains(r.Id) || r.Parents.Any(s => nodesRelatedToX.Contains(s))) {
+                    rulesRelatedToX.Add(r);
+                }
+            }
+            
+            PrintLn($"Rules Related to X: {rulesRelatedToX.Count}");
+            return rulesRelatedToX;
+        }
+        
+        private void
+        
+        public override string P2() {
+            _DebugPrinting = true;
+            
+            var rules = ParseRules();
+            var rulesX = FindRulesRelatedToX(rules);
+            
+            
+            
             // reduce as much as possible - any 'solved' item can be replaced with a single `IsAt` rule.
             return "???";
         }
