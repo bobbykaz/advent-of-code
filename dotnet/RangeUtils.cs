@@ -46,6 +46,38 @@ public record Range(long Low, long High) {
         return Low <= pt && High >= pt;
     }
 
+    public long PointIndexInRange(long pt) {
+        if (ContainsPoint(pt)) {
+            return pt - Low;
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(pt));
+    }
+    
+    public long ValueAtIndex(long index) {
+        if(index < 0)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        
+        var value = Low + index;
+        
+        if(value > High)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        
+        return value;
+    }
+    
+    public long ValueAtReverseIndex(long index) {
+        if(index < 0)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        
+        var value = High - index;
+        
+        if(value < Low)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        
+        return value;
+    }
+
     public override string ToString()
     {
         return $"({Low}, {High})";
