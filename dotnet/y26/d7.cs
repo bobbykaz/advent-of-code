@@ -83,6 +83,7 @@ namespace y26 {
         private record Node(String Id) {
             public List<Rule> Rules = [];
             public bool Solved = false;
+            public Vec2 KnownPosition = new Vec2(-1, -1);
         }
 
         private enum Op {
@@ -92,7 +93,6 @@ namespace y26 {
         }
 
         private record Rule(string Id, Op op, Vec2? Detail, List<String> Parents) {
-            
             public override string ToString() {
                 switch (op) {
                     case Op.At:
@@ -104,13 +104,20 @@ namespace y26 {
                 }
                 throw new ArgumentException($"{op} was not expected");
             }
+
+            public Vec2 GetDetailOrError() {
+                if(Detail == null) 
+                    throw new ArgumentNullException(nameof(Detail));
+                return Detail;
+            }
             
             public static Rule ParseAt(string line) {
                 var pts = line.Split(" is ");
                 var id = pts[0];
                 var phrase = pts[1].Split(" ");
                 if(phrase[0] == "at") {
-                    return new Rule(id, Op.At, Vec2.Parse(phrase[1]), []);
+                    var rule = new Rule(id, Op.At, Vec2.Parse(phrase[1]), []);
+                    return rule;
                 }
 
                 throw new ArgumentException($"{line} is not an 'At' rule");
@@ -199,15 +206,54 @@ namespace y26 {
             PrintLn($"Rules Related to X: {rulesRelatedToX.Count}");
             return rulesRelatedToX;
         }
-        
-        private void
+
+        private void ReduceRules(List<Rule> rules) {
+            var nodeMap = new Dictionary<String, Node>();
+            foreach (var r in rules) {
+                if (!nodeMap.ContainsKey(r.Id)) {
+                    nodeMap[r.Id] = new Node(r.Id);
+                }
+                nodeMap[r.Id].Rules.Add(r);
+                //TODO - add reverse rules (ex, A = (x,y) + B => B = A - (x,y)
+            }
+            
+            PrintLn($"Total rules: {rules.Count}; Total Nodes: {nodeMap.Count}");
+
+            int round = 1;
+            bool anyUpdates = true;
+            while (anyUpdates) {
+                anyUpdates = false;
+                foreach (var n in nodeMap.Values) {
+                    if (!n.Solved) {
+                        foreach (var r in n.Rules) {
+                            if (r.op == Op.At) {
+                                anyUpdates = true;
+                                n.Solved = true;
+                                n.KnownPosition = r.GetDetailOrError();
+                            } else if (r.op == Op.From) {
+                                var otherNode = nodeMap[r.Parents.First()];
+                                if (otherNode.Solved) {
+                                    anyUpdates = true;
+                                    n.Solved = true;
+                                    n.KnownPosition = r.GetDetailOrError() + otherNode.KnownPosition;
+                                }
+                            }
+                            //TODO - between
+                        }
+                    }
+                }
+                PrintLn($"Round {round}; Solved Nodes: {nodeMap.Values.Count(n => n.Solved)}");
+                round++;
+            }
+
+        }
         
         public override string P2() {
             _DebugPrinting = true;
             
             var rules = ParseRules();
             var rulesX = FindRulesRelatedToX(rules);
-            
+            ReduceRules(rulesX);
             
             
             // reduce as much as possible - any 'solved' item can be replaced with a single `IsAt` rule.
