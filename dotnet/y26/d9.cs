@@ -125,13 +125,32 @@ namespace y26 {
 
                 return false;
             }
-        }
-        
 
+            public List<Cell<char>> FindDmgd() {
+                return G.AllCells().Where(cell => cell.V == '.').ToList();
+            }
+
+            public void p2() {
+                var allRemaining = FindDmgd();
+                var decisions = new Stack<Decision>();
+                // find eligible cells with possible values
+                // pick one, record choice and other possibilities
+                // 'deduce' any new values
+                // when connecting cells make sure you dont close a loop?
+                // if stuck, rollback to the previous decision with other options.
+                
+            }
+        }
+
+        private record Decision(Cell<char> Choice, List<char> RemainingChoices);
+
+
+        private Board board;
         public override string P1() {
             var lines = InputAsLines();
             var grid = Utilties.RectangularCharGridFromLines(lines);
-            var board = new Board(grid);
+            board = new Board(grid);
+            
             board.Deduce();
             
             var total = board.Measure();
@@ -140,9 +159,8 @@ namespace y26 {
         }
 
         public override string P2() {
-            var lines = InputAsLines();
             var total = 0L;
-
+            
             return $"total= {total}";
         }
     }

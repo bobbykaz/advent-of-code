@@ -469,5 +469,11 @@ namespace Grids {
             }
             return mirrored;
         }
+
+        public static Grid<char> CloneCharGrid(Grid<char> grid) {
+            var newGrid = new Grid<char>(grid.Width, grid.Height, '0');
+            grid.ForEachRowCol((r,c,v) => { newGrid.G[r][c] = v; });
+            return newGrid;
+        }
     }
 }
