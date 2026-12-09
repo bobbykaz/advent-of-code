@@ -46,6 +46,49 @@ namespace Vec {
         }
     }
     
+    public record Vec2f(double X, double Y) {
+        public static Vec2f Parse(string s, string separator = ",")
+        {
+            var pts = s.Split(separator);
+            if(pts.Length != 2) 
+                throw new ArgumentException($"{s} when split by {separator} is not 2 parts");
+            return new Vec2f(double.Parse(pts[0]), double.Parse(pts[1]));
+        }
+        
+        public static Vec2f operator +(Vec2f a, Vec2f b) {
+            return new Vec2f(a.X + b.X, a.Y + b.Y);
+        }
+
+        public static Vec2f operator -(Vec2f a, Vec2f b) {
+            return new Vec2f(a.X - b.X, a.Y - b.Y);
+        }
+
+        public static Vec2f operator *(Vec2f a, double b) {
+            return new Vec2f(a.X * b, a.Y * b);
+        }
+
+        public static Vec2f operator *(Vec2f a, Vec2f b) {
+            return new Vec2f(a.X * b.X, a.Y * b.Y);
+        }
+
+        public static Vec2f operator /(Vec2f a, double b) {
+            return new Vec2f(a.X / b, a.Y / b);
+        }
+
+        public static Vec2f operator /(Vec2f a, Vec2f b) {
+            return new Vec2f(a.X / b.X, a.Y / b.Y);
+        }
+
+        public static Vec2f operator %(Vec2f a, Vec2f b) {
+            return new Vec2f(a.X % b.X, a.Y % b.Y);
+        }
+        
+        public override string ToString()
+        {
+            return $"({X}, {Y})";
+        }
+    }
+    
     public record Vec3(long X, long Y, long Z) {
         public static Vec3 Parse(string v, string separator = ",")
         {

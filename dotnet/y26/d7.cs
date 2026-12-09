@@ -1,5 +1,4 @@
 using Vec;
-using SkiaSharp;
 
 namespace y26 {
     public class D7: AoCDay {
@@ -83,7 +82,7 @@ namespace y26 {
         private record Node(String Id) {
             public List<Rule> Rules = [];
             public bool Solved = false;
-            public Vec2 KnownPosition = new Vec2(-1, -1);
+            public Vec2f KnownPosition = new Vec2f(-1, -1);
         }
 
         private enum Op {
@@ -92,7 +91,7 @@ namespace y26 {
             Between
         }
 
-        private record Rule(string Id, Op op, Vec2? Detail, List<String> Parents) {
+        private record Rule(string Id, Op op, Vec2f? Detail, List<String> Parents) {
             public override string ToString() {
                 switch (op) {
                     case Op.At:
@@ -105,7 +104,7 @@ namespace y26 {
                 throw new ArgumentException($"{op} was not expected");
             }
 
-            public Vec2 GetDetailOrError() {
+            public Vec2f GetDetailOrError() {
                 if(Detail == null) 
                     throw new ArgumentNullException(nameof(Detail));
                 return Detail;
@@ -116,7 +115,7 @@ namespace y26 {
                 var id = pts[0];
                 var phrase = pts[1].Split(" ");
                 if(phrase[0] == "at") {
-                    var rule = new Rule(id, Op.At, Vec2.Parse(phrase[1]), []);
+                    var rule = new Rule(id, Op.At, Vec2f.Parse(phrase[1]), []);
                     return rule;
                 }
 
@@ -128,7 +127,7 @@ namespace y26 {
                 var id = pts[0];
                 var phrase = pts[1].Split(" ");
                 if(phrase[1] == "from") {
-                    var offset = Vec2.Parse(phrase[0]);
+                    var offset = Vec2f.Parse(phrase[0]);
                     var target = phrase[2];
                     return new Rule(id, Op.From, offset, new List<string>{target});
                 }
@@ -214,7 +213,6 @@ namespace y26 {
                     nodeMap[r.Id] = new Node(r.Id);
                 }
                 nodeMap[r.Id].Rules.Add(r);
-                //TODO - add reverse rules (ex, A = (x,y) + B => B = A - (x,y)
             }
             
             PrintLn($"Total rules: {rules.Count}; Total Nodes: {nodeMap.Count}");
