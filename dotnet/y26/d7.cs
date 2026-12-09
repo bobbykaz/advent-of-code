@@ -1,3 +1,4 @@
+using Grids;
 using Vec;
 
 namespace y26 {
@@ -109,6 +110,13 @@ namespace y26 {
                     throw new ArgumentNullException(nameof(Detail));
                 return Detail;
             }
+
+            public List<string> GetRelatedNodes() {
+                var result = new List<String>();
+                result.Add(Id);
+                result.AddRange(Parents);
+                return result.Distinct().ToList();
+            }
             
             public static Rule ParseAt(string line) {
                 var pts = line.Split(" is ");
@@ -179,14 +187,11 @@ namespace y26 {
                 var next = q.Dequeue();
                 foreach (var r in rules) {
                     //if the rule target or any parents matches the target letter, add everything to the queue/set
-                    if (r.Id == next || r.Parents.Contains(next)) {
-                        if (nodesRelatedToX.Add(r.Id)) {
-                            q.Enqueue(r.Id);
-                        }
-
-                        foreach (var p in r.Parents) {
-                            if (nodesRelatedToX.Add(p)) {
-                                q.Enqueue(p);
+                    var related = r.GetRelatedNodes();
+                    if (related.Contains(next)) {
+                        foreach (var other in related) {
+                            if (nodesRelatedToX.Add(other)) {
+                                q.Enqueue(other);
                             }
                         }
                     } 
@@ -197,7 +202,8 @@ namespace y26 {
 
             var rulesRelatedToX = new List<Rule>();
             foreach (var r in rules) {
-                if(nodesRelatedToX.Contains(r.Id) || r.Parents.Any(s => nodesRelatedToX.Contains(s))) {
+                var related = r.GetRelatedNodes();
+                if(related.Any(s => nodesRelatedToX.Contains(s))) {
                     rulesRelatedToX.Add(r);
                 }
             }
@@ -206,11 +212,110 @@ namespace y26 {
             return rulesRelatedToX;
         }
 
+        private Dictionary<string, int> GetMatrixColumnsForNodes(List<Rule> rules) {
+            var uniq = new HashSet<string>();
+            foreach (var r in rules) {
+                foreach (var n in r.GetRelatedNodes()) {
+                    uniq.Add(n);
+                }
+            }
+            var uniqList = uniq.ToList();
+            var result = new Dictionary<string, int>();
+            int index = 0;
+            foreach (var n in uniqList) {
+                result[n] = index;
+                index++;
+            }
+
+            return result;
+        }
+
+        private Grid<double> SetupGrid(List<Rule> rules, Dictionary<string, int> indexMap, bool isX) {
+            var rows = rules.Count;
+            var columns = indexMap.Count + 1;
+            var g = new Grid<double>(rows, columns, 0);
+            int currentRow = 0;
+            var constIndex = columns - 1;
+            foreach (var r in rules) {
+                var thisIndex = indexMap[r.Id];
+                if (r.op == Op.At) {
+                    var point = r.GetDetailOrError();
+                    var constTarget = isX ? point.X : point.Y;
+                    g.G[currentRow][thisIndex] = 1;
+                    g.G[currentRow][constIndex] = constTarget;
+                } else if (r.op == Op.From) {
+                    // this == other + point => this - other = point
+                    var otherIndex = indexMap[r.Parents.First()];
+                    var point = r.GetDetailOrError();
+                    var constTarget = isX ? point.X : point.Y;
+                    g.G[currentRow][thisIndex] = 1;
+                    g.G[currentRow][otherIndex] = -1;
+                    g.G[currentRow][constIndex] = constTarget;
+                } else if (r.op == Op.Between) {
+                    // this = (B - A)/2 + A
+                    // this - A = (B - A)/2
+                    // 2this - 2A = B - A
+                    // 2this - A - B = 0
+                    var otherA = indexMap[r.Parents.First()];
+                    var otherB = indexMap[r.Parents.Last()];
+                    g.G[currentRow][thisIndex] = 2;
+                    g.G[currentRow][otherA] = -1;
+                    g.G[currentRow][otherB] = -1;
+                    g.G[currentRow][constIndex] = 0;
+                }
+                currentRow++;
+            }
+            
+            return g;
+        }
+
+        private void GaussianElimination(Grid<double> g) {
+            var usedPivotRows = new HashSet<int>();
+            for (int pivot = 0; pivot < g.Width - 1; pivot++) {
+                // find row with non-zero value at pivot, and all zeros to the left of pivot
+                // since we're starting pivot all the way to the left and will clear it,
+                // we "know" everything to the left of the pivot will be 0 from previous runs
+                var pivotRowIndex = -1;
+                for (int r = 0; r < g.Height; r++) {
+                    if (!usedPivotRows.Contains(r) && g.G[r][pivot] != 0) {
+                        pivotRowIndex = r;
+                        usedPivotRows.Add(r);
+                        break;
+                    }
+                }
+                if (pivotRowIndex == -1) {
+                    PrintLn($"Pivot row not found for column {pivot}??? rows: {string.Join(",",usedPivotRows.ToList())}");
+                }
+                else {
+                    // scale the current row down to 1 in the pivot column
+                    {
+                        var valueAtPivotRow = g.G[pivotRowIndex][pivot];
+                        for(int c = 0; c < g.Width; c++) {
+                            g.G[pivotRowIndex][pivot] /= valueAtPivotRow;
+                        }
+                    }
+
+                    // for all other rows
+                    for (int r = 0; r < g.Height; r++) {
+                        if (r != pivotRowIndex) {
+                            //TODO
+                        }
+                    }
+                }
+                
+                
+            }
+        }
+        
+
         private void ReduceRules(List<Rule> rules) {
             var nodeMap = new Dictionary<String, Node>();
             foreach (var r in rules) {
-                if (!nodeMap.ContainsKey(r.Id)) {
-                    nodeMap[r.Id] = new Node(r.Id);
+                var related = r.GetRelatedNodes();
+                foreach (var n in related) {
+                    if (!nodeMap.ContainsKey(n)) {
+                        nodeMap[n] = new Node(n);
+                    }
                 }
                 nodeMap[r.Id].Rules.Add(r);
             }
@@ -235,8 +340,18 @@ namespace y26 {
                                     n.Solved = true;
                                     n.KnownPosition = r.GetDetailOrError() + otherNode.KnownPosition;
                                 }
+                            } else if (r.op == Op.Between) {
+                                var on1 = nodeMap[r.Parents.First()];
+                                var on2 = nodeMap[r.Parents.Last()];
+                                if (on1.Solved && on2.Solved) {
+                                    anyUpdates = true;
+                                    n.Solved = true;
+                                    var delta = on2.KnownPosition - on1.KnownPosition;
+                                    var thisPos = on1.KnownPosition + delta/2;
+                                    n.KnownPosition = thisPos;
+                                }
                             }
-                            //TODO - between
+                            
                         }
                     }
                 }
