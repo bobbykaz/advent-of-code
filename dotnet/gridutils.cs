@@ -270,9 +270,9 @@ namespace Grids {
 
             return str;
         }
-        public void Print() {
+        public void Print(string sep = "") {
             foreach(var r in G) {
-                r.ForEach(c => Console.Write(c));
+                r.ForEach(c => Console.Write($"{c}{sep}"));
                 Console.WriteLine("");
             }
         }

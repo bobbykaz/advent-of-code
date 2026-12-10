@@ -6,6 +6,7 @@ namespace y26 {
 
         public D7(): base(26,7) {
             _DebugPrinting = false;
+            _UseSample = false;
         }
         private Dictionary<String,Vec2> Map = [];
         private bool parseIsAt(string line) {
@@ -233,9 +234,10 @@ namespace y26 {
         private Grid<double> SetupGrid(List<Rule> rules, Dictionary<string, int> indexMap, bool isX) {
             var rows = rules.Count;
             var columns = indexMap.Count + 1;
-            var g = new Grid<double>(rows, columns, 0);
+            var g = new Grid<double>(columns, rows, 0);
             int currentRow = 0;
             var constIndex = columns - 1;
+            PrintLn($"Total rows (rules) : {rows}; Total columns {columns} (indexMap {indexMap.Count} + 1); constIndex {constIndex}");
             foreach (var r in rules) {
                 var thisIndex = indexMap[r.Id];
                 if (r.op == Op.At) {
@@ -268,7 +270,6 @@ namespace y26 {
             
             return g;
         }
-
         private void GaussianElimination(Grid<double> g) {
             var usedPivotRows = new HashSet<int>();
             for (int pivot = 0; pivot < g.Width - 1; pivot++) {
@@ -276,9 +277,12 @@ namespace y26 {
                 // since we're starting pivot all the way to the left and will clear it,
                 // we "know" everything to the left of the pivot will be 0 from previous runs
                 var pivotRowIndex = -1;
+                //g.Print(",");
+                PrintLn("=================");
                 for (int r = 0; r < g.Height; r++) {
                     if (!usedPivotRows.Contains(r) && g.G[r][pivot] != 0) {
                         pivotRowIndex = r;
+                        PrintLn($"Pivot of col index {pivot} choosing row {pivotRowIndex}");
                         usedPivotRows.Add(r);
                         break;
                     }
@@ -290,23 +294,51 @@ namespace y26 {
                     // scale the current row down to 1 in the pivot column
                     {
                         var valueAtPivotRow = g.G[pivotRowIndex][pivot];
-                        for(int c = 0; c < g.Width; c++) {
-                            g.G[pivotRowIndex][pivot] /= valueAtPivotRow;
+                        PrintLn($"  Normalizing pivotRow {pivotRowIndex} at pivotcol {pivot} : {valueAtPivotRow}");
+                        for(int c = pivot; c < g.Width; c++) {
+                            g.G[pivotRowIndex][c] /= valueAtPivotRow;
                         }
                     }
 
                     // for all other rows
                     for (int r = 0; r < g.Height; r++) {
                         if (r != pivotRowIndex) {
-                            //TODO
+                            var valueAtPivotColumn = g.G[r][pivot];
+                            if (valueAtPivotColumn != 0) {
+                                // eliminate the row
+                                g.G[r][pivot] = 0;
+                                var multiplier = valueAtPivotColumn;
+                                for (int c = pivot + 1; c < g.Width; c++) {
+                                    g.G[r][c] -= g.G[pivotRowIndex][c] * multiplier;
+                                }
+                            }
                         }
                     }
                 }
-                
-                
             }
         }
-        
+
+        private double FindSolvedValue(Grid<double> g, Dictionary<string, int> indexMap, string target) {
+            var idx = indexMap[target];
+            foreach (var row in g.Rows()) {
+                var targetRowIs1 = row[idx] == 1.0;
+                bool restAreZero = true;
+                for (int c = 0; c < g.Width - 1; c++) {
+                    if (c != idx) {
+                        if (row[c] != 0) {
+                            restAreZero = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (restAreZero && targetRowIs1) {
+                    return row.Last();
+                }
+            }
+            
+            throw new Exception($"No row had {target} of solved value");
+        }
 
         private void ReduceRules(List<Rule> rules) {
             var nodeMap = new Dictionary<String, Node>();
@@ -362,15 +394,25 @@ namespace y26 {
         }
         
         public override string P2() {
-            _DebugPrinting = true;
-            
             var rules = ParseRules();
-            var rulesX = FindRulesRelatedToX(rules);
-            ReduceRules(rulesX);
+            //var rulesX = FindRulesRelatedToX(rules);
+            var columns = GetMatrixColumnsForNodes(rules);
+            var gridX = SetupGrid(rules, columns, isX: true);
+            //gridX.Print(" ");
+            PrintLn($"======================");
+            GaussianElimination(gridX);
+            //gridX.Print(",");
             
+            var gridY = SetupGrid(rules, columns, isX: false);
+            GaussianElimination(gridY);
             
-            // reduce as much as possible - any 'solved' item can be replaced with a single `IsAt` rule.
-            return "???";
+            var target = "X";
+            if(_UseSample)
+                target = "SHOVEL";
+            var x = FindSolvedValue(gridX, columns, target);
+            var y = FindSolvedValue(gridY, columns, target);
+            
+            return $"pos: {x}, {y}";
         }
 
     }
