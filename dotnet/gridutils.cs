@@ -300,7 +300,7 @@ namespace Grids {
 
     public record struct Pos(int R, int C) {
 
-        public readonly string Key{get {return $"{R}-{C}";}}
+        public readonly string Key => $"{R}-{C}";
 
         public static Pos operator +(Pos a, Pos b) {
             return new Pos(a.R + b.R, a.C + b.C);
@@ -322,7 +322,7 @@ namespace Grids {
     }
 
     public class VisitedMap {
-        private Dictionary<string, Pos> SeenMap = new Dictionary<string, Pos>();
+        private Dictionary<string, Pos> SeenMap = [];
 
         private static string Key(int r, int c) { return $"{r}-{c}"; }
 
