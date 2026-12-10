@@ -282,6 +282,8 @@ namespace Grids {
         public int R {get; set;}
         public int C {get; set;}
         public T V {get; set;}
+        
+        public Pos GetPos() { return new Pos(R, C); }
 
         public Cell(int r, int c, T v) {
             R = r;
