@@ -1,5 +1,4 @@
 using Grids;
-using Vec;
 
 namespace y25 {
     public class D7: AoCDay {

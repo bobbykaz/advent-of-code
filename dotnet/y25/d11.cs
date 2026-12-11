@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace y25 {
     public class D11: AoCDay {
 
