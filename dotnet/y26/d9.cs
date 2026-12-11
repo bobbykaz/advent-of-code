@@ -80,8 +80,8 @@ namespace y26 {
                 
                 return allowedChars.Contains(ch);
             }
-            
-            public bool deduceCell(int row, int col, bool includeDamaged, bool print = false) {
+
+            public Stack<char> deduceOptions(int row, int col, bool includeDamaged, bool print = false) {
                 if(print)
                     Console.WriteLine($"  {row},{col}:");
                 
@@ -89,6 +89,7 @@ namespace y26 {
                 var d = pathIsGood("D", row, col, includeDamaged);
                 var l = pathIsGood("L", row, col, includeDamaged);
                 var r = pathIsGood("R", row, col, includeDamaged);
+                
                 if(print)
                     Console.WriteLine($"    {u},{d},{l},{r}");
                 
@@ -102,24 +103,27 @@ namespace y26 {
                 if(print)
                     Console.WriteLine($"    F: {canBeF}; Dash: {canBeDash}; L: {canBeL}; 7: {canBe7}; J: {canBeJ}; Pipe: {canBePipe}");
                 
-                var all = new List<bool> {canBeF, canBeDash, canBeL, canBe7, canBeJ, canBePipe};
-                if (all.Count(b => b) == 1) {
-                    if (canBeF) {
-                        G.G[row][col] = 'F';
-                    } else if (canBeDash) {
-                        G.G[row][col] = '-';
-                    } else if (canBeL) {
-                        G.G[row][col] = 'L';
-                    } else if (canBe7) {
-                        G.G[row][col] = '7';
-                    } else if (canBeJ) {
-                        G.G[row][col] = 'J';
-                    } else if (canBePipe) {
-                        G.G[row][col] = '|';
-                    } else {
-                        throw new ArgumentException("bool trace evals wrong?");
-                    }
-
+                var results = new Stack<char>();
+                if(canBeF)
+                    results.Push('F');
+                if(canBeDash)
+                    results.Push('-');
+                if(canBeL)
+                    results.Push('L');
+                if(canBe7)
+                    results.Push('7');
+                if(canBeJ)
+                    results.Push('J');
+                if(canBePipe)
+                    results.Push('|');
+                
+                return results;
+            }
+            
+            public bool deduceCell(int row, int col, bool includeDamaged, bool print = false) {
+                var possibilities = deduceOptions(row, col, includeDamaged, print);
+                if (possibilities.Count == 1) {
+                    G.G[row][col] =  possibilities.Pop();
                     return true;
                 }
 
@@ -130,9 +134,82 @@ namespace y26 {
                 return G.AllCells().Where(cell => cell.V == '.').ToList();
             }
 
+            public Decision? MakeNextDecision(Cell<char> cell, Stack<char> options) {
+                if (options.Count == 0) {
+                    return null;
+                }
+
+                var next = options.Pop();
+                var newCell = new Cell<char>(cell.R, cell.C, next);
+                return new Decision(newCell, options);
+            }
+            
+            public Decision? MakeNextDecision(Decision current) {
+                return MakeNextDecision(current.Choice, current.RemainingChoices);
+            }
+
+            public bool GridFull() {
+                return G.AllCells().Count(cell => cell.V == '.') ==  0;
+            }
+
+            public List<Cell<char>> TraceNeighbors(Cell<char> cell) {
+                var result = new List<Cell<char>>();
+                Cell<char>? a = null;
+                Cell<char>? b = null;
+                switch(cell.V) {
+                    case '.':
+                        break;
+                    case 'F':
+                        a = G.GetNeighbor(cell, "R");
+                        b = G.GetNeighbor(cell, "D");
+                        break;
+                    case 'L':
+                        a = G.GetNeighbor(cell, "R");
+                        b = G.GetNeighbor(cell, "U");
+                        break;
+                    case '-':
+                        a = G.GetNeighbor(cell, "R");
+                        b = G.GetNeighbor(cell, "L");
+                        break;
+                    case '7':
+                        a = G.GetNeighbor(cell, "L");
+                        b = G.GetNeighbor(cell, "D");
+                        break;
+                    case 'J':
+                        a = G.GetNeighbor(cell, "U");
+                        b = G.GetNeighbor(cell, "L");
+                        break;
+                    case '|':
+                        a = G.GetNeighbor(cell, "U");
+                        b = G.GetNeighbor(cell, "D");
+                        break; 
+                    default:
+                        throw new ArgumentException($"Somehow got the wrong value for {cell}");
+                };
+                
+                if(a.HasValue) result.Add(a.Value);
+                if(b.HasValue) result.Add(b.Value);
+                return result;
+            }
+
             public void p2() {
-                var allRemaining = FindDmgd();
+                var allRemaining = FindDmgd().Select(c => (c, deduceOptions(c.R,c.V, true))).OrderBy(tuple => tuple.Item2.Count).ToList();
+                var totalTraceableCells = G.AllCells().Count(c => c.V != '#');
+                var first = allRemaining.First();
                 var decisions = new Stack<Decision>();
+                // dont actually pick anything off the possibility stack for the first item - the loop below will do that
+                var d = new Decision(first.c, first.Item2);
+                decisions.Push(d);
+                G.G[d.Choice.R][d.Choice.C] = d.Choice.V;
+
+                while (decisions.Count != 0) {
+                    //After rolling back (or starting) 
+                    var current = decisions.Pop();
+                    // apply choice
+                    var nextDecision = MakeNextDecision(current);
+                    // is grid full?
+                    // check for any loop?
+                }
                 // find eligible cells with possible values
                 // pick one, record choice and other possibilities
                 // 'deduce' any new values
@@ -142,7 +219,7 @@ namespace y26 {
             }
         }
 
-        private record Decision(Cell<char> Choice, List<char> RemainingChoices);
+        private record Decision(Cell<char> Choice, Stack<char> RemainingChoices);
 
 
         private Board board;
@@ -150,7 +227,6 @@ namespace y26 {
             var lines = InputAsLines();
             var grid = Utilties.RectangularCharGridFromLines(lines);
             board = new Board(grid);
-            
             board.Deduce();
             
             var total = board.Measure();
@@ -159,8 +235,15 @@ namespace y26 {
         }
 
         public override string P2() {
-            var total = 0L;
+            var lines = InputAsLines();
+            var grid = Utilties.RectangularCharGridFromLines(lines);
+            board = new Board(grid);
+            board.Deduce();
             
+            board.p2();
+            
+            var total = board.Measure();
+
             return $"total= {total}";
         }
     }

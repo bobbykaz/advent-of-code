@@ -52,7 +52,25 @@ namespace Grids {
         /// <summary>
         /// Gets adjacent cell, or null if it would be O.O.B.
         /// </summary>
-        /// <param name="dir">'U' 'D' 'L' 'R' or 'N' 'S' 'E' 'W' for cardinal dirs. UL/UR/DL/DR, NW/NE/SW/SE for diagonals.</param>
+        /// <param name="dirStr">'U' 'D' 'L' 'R' or 'N' 'S' 'E' 'W' for cardinal dirs. UL/UR/DL/DR, NW/NE/SW/SE for diagonals.</param>
+        /// <returns></returns>
+        public Cell<T>? GetNeighbor(Cell<T> cell, string dirStr) {
+            return GetNeighbor(cell.R,cell.C,dirStr);
+        }
+        
+        /// <summary>
+        /// Gets adjacent cell, or null if it would be O.O.B.
+        /// </summary>
+        /// <param name="dirStr">'U' 'D' 'L' 'R' or 'N' 'S' 'E' 'W' for cardinal dirs. UL/UR/DL/DR, NW/NE/SW/SE for diagonals.</param>
+        /// <returns></returns>
+        public Cell<T>? GetNeighbor(Pos p, string dirStr) {
+            return GetNeighbor(p.R,p.C,dirStr);
+        }
+        
+        /// <summary>
+        /// Gets adjacent cell, or null if it would be O.O.B.
+        /// </summary>
+        /// <param name="dirStr">'U' 'D' 'L' 'R' or 'N' 'S' 'E' 'W' for cardinal dirs. UL/UR/DL/DR, NW/NE/SW/SE for diagonals.</param>
         /// <returns></returns>
         public Cell<T>? GetNeighbor(int r, int c, string dirStr) {
             var dir = GridUtilities.DirFromStr(dirStr);
