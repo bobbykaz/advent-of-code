@@ -95,6 +95,10 @@ namespace Grids {
 
         }
 
+        public Cell<T>? GetCellIfValid(Pos p) {
+            return GetCellIfValid(p.R,p.C);
+        }
+        
         public Cell<T>? GetCellIfValid(int r, int c) {
             if (r < 0 || c < 0)
                 return null;
@@ -358,7 +362,8 @@ namespace Grids {
         public void Visit<T>(Cell<T> cell) { 
             Visit(cell.R, cell.C);
         }
-
+        
+        public bool WasVisited(Pos p) { return WasVisited(p.R, p.C); }
         public bool WasVisited(int r, int c) {return SeenMap.ContainsKey(Key(r,c));}
         public void Reset() { SeenMap = new Dictionary<string, Pos>(); }
 

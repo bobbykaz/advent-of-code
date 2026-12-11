@@ -9,8 +9,9 @@ namespace y26 {
             _UseSample = false;
         }
 
-        private class Board(Grid<char> grid) {
+        private class Board(Grid<char> grid, bool print = false) {
             public Grid<char> G = grid;
+            private bool _print = print;
 
             public void Deduce() {
                 bool anyUpdates = true;
@@ -157,8 +158,6 @@ namespace y26 {
                 Cell<char>? a = null;
                 Cell<char>? b = null;
                 switch(cell.V) {
-                    case '.':
-                        break;
                     case 'F':
                         a = G.GetNeighbor(cell, "R");
                         b = G.GetNeighbor(cell, "D");
@@ -185,17 +184,60 @@ namespace y26 {
                         break; 
                     default:
                         throw new ArgumentException($"Somehow got the wrong value for {cell}");
-                };
+                }
                 
                 if(a.HasValue) result.Add(a.Value);
                 if(b.HasValue) result.Add(b.Value);
                 return result;
             }
 
-            public void p2() {
+            public bool AllCellsAreTraces(List<Cell<char>> n) {
+                if (n.Any(c => c.V == '.'))
+                    return false;
+                if (n.Any(c => c.V == '#'))
+                    throw new ArgumentException($"Somehow got obstruction in {string.Join(", ", n)}");
+                return true;
+            }
+
+            // returns 0 if no loop.
+            public int TracesInLoop(Pos start) {
+                var currentMaybe = G.GetCellIfValid(start);
+                
+                if (currentMaybe == null) return -1;
+                var current = currentMaybe.Value;
+                
+                if(current.V == '.') return 0; // not a loop
+                if (current.V == '#')
+                    throw new ArgumentException($"somehow got obstruction in {start}");
+                
+                var queue = new Queue<Cell<char>>();
+                queue.Enqueue(current);
+                var vm = new VisitedMap();
+                vm.Visit(current);
+                
+                while (queue.Any()) {
+                    var next = queue.Dequeue();
+                    var neighbors = TraceNeighbors(next);
+                    if (!AllCellsAreTraces(neighbors)) return 0;
+                    foreach (var n in neighbors) {
+                        if (!vm.WasVisited(n.GetPos())) {
+                            vm.Visit(n);
+                            queue.Enqueue(n);
+                        }
+                    }
+                }
+
+                return vm.VisitedCount();
+            }
+            
+            
+
+            public bool p2() {
                 var allRemaining = FindDmgd().Select(c => (c, deduceOptions(c.R,c.V, true))).OrderBy(tuple => tuple.Item2.Count).ToList();
                 var totalTraceableCells = G.AllCells().Count(c => c.V != '#');
                 var first = allRemaining.First();
+                PrintLn($"Remaining dmged: {allRemaining.Count};");
+                PrintLn($"totalTraceableCells: {totalTraceableCells};");
                 var decisions = new Stack<Decision>();
                 // dont actually pick anything off the possibility stack for the first item - the loop below will do that
                 var d = new Decision(first.c, first.Item2);
@@ -204,22 +246,56 @@ namespace y26 {
 
                 while (decisions.Count != 0) {
                     //After rolling back (or starting) 
-                    var current = decisions.Pop();
+                    var lastDecision = decisions.Pop();
+                    PrintLn($"Decision: {lastDecision}; Depth {decisions.Count}");
                     // apply choice
-                    var nextDecision = MakeNextDecision(current);
-                    // is grid full?
-                    // check for any loop?
+                    var currentDecision = MakeNextDecision(lastDecision);
+                    if (currentDecision != null) {
+                        decisions.Push(currentDecision);
+                        var workingCell = currentDecision.Choice;
+                        G.G[workingCell.R][workingCell.C] = workingCell.V;
+                        var neighbors = TraceNeighbors(workingCell);
+                        if (AllCellsAreTraces(neighbors)) {
+                            var loopCount = TracesInLoop(workingCell.GetPos());
+                            if (loopCount == totalTraceableCells) {
+                                //done!
+                                PrintLn("Finished!");
+                                return true;
+                            }
+                            else {
+                                //do nothing - next loop will return to this decision and continue or roll it back
+                            }
+                        }
+                        else {
+                            var nextDamaged = FindDmgd().First();
+                            var nextOptions = deduceOptions(nextDamaged.R, nextDamaged.C, true, false);
+                        
+                            if(nextOptions.Any())
+                                decisions.Push(new Decision(nextDamaged, nextOptions));
+                        }
+                       
+                    }
+                    else {
+                        //rollback
+                        G.G[d.Choice.R][d.Choice.C] = '.';
+                    }
                 }
-                // find eligible cells with possible values
-                // pick one, record choice and other possibilities
-                // 'deduce' any new values
-                // when connecting cells make sure you dont close a loop?
-                // if stuck, rollback to the previous decision with other options.
-                
+             
+                return false;
+            }
+
+            private void PrintLn(string msg) {
+                if (_print) {
+                    Console.WriteLine(msg);
+                }
             }
         }
 
-        private record Decision(Cell<char> Choice, Stack<char> RemainingChoices);
+        private record Decision(Cell<char> Choice, Stack<char> RemainingChoices) {
+            public override string ToString() {
+                return $"[{Choice} | {string.Join(",", RemainingChoices)}]";
+            }
+        }
 
 
         private Board board;
@@ -237,11 +313,15 @@ namespace y26 {
         public override string P2() {
             var lines = InputAsLines();
             var grid = Utilties.RectangularCharGridFromLines(lines);
-            board = new Board(grid);
+            board = new Board(grid, print:true);
+            var pretotal = board.Measure();
+            PrintLn($"pretotal= {pretotal}");
             board.Deduce();
+            var preded = board.Measure();
+            PrintLn($"preded= {preded}");
+            
             
             board.p2();
-            
             var total = board.Measure();
 
             return $"total= {total}";
