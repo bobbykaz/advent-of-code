@@ -4,7 +4,7 @@ namespace y26 {
     public class D10 : AoCDay {
 
         public D10() : base(26, 10) {
-            _DebugPrinting = false;
+            _DebugPrinting = true;
             _UseSample = false;
         }
 
@@ -75,6 +75,7 @@ namespace y26 {
         
         private long SolveBlock(Grid<char> grid) {
             var robots = new List<Cell<char>>();
+            var costs = BuildCostGrid(grid);
             foreach (var c in grid.AllCells()) {
                 if(c.V == '@')
                     robots.Add(c);
@@ -85,6 +86,7 @@ namespace y26 {
             foreach (var robot in robots) {
                 var pathToPos = bfsToShelter(grid, robot);
                 PrintLn($"    Robot: {robot.GetPos()} moves in {pathToPos.Count}");
+                PrintLn($"     Cost Grid: {costs.G[robot.R][robot.C]}");
                 total += pathToPos.Count;
             }
             
@@ -160,6 +162,7 @@ namespace y26 {
         private long SolveBroadcastBlock(Grid<char> grid) {
             var state = InitState(grid);
             var costs = BuildCostGrid(grid);
+            //costs.Print(",");
             
             var seenStates = new Dictionary<String, State>();
             seenStates[state.Key] = state;
@@ -172,7 +175,9 @@ namespace y26 {
             State? best = null;
             while (queue.Count > 0) {
                 var cs =  queue.Dequeue();
-                if (best != null && cs.DirHistory.Length > best.DirHistory.Length) {
+                if(count % 1000000 == 0)
+                    PrintLn($"    iter {count};  {cs.DirHistory.Length};  {cs.DirHistory}");
+                if (best != null && (cs.DirHistory.Length + cs.MaxCost(costs)) > best.DirHistory.Length) {
                     // skip
                 }
                 else {
@@ -194,12 +199,12 @@ namespace y26 {
                                 if (ns.DirHistory.Length < prevSeenState.DirHistory.Length) {
                                     // robots got to the same place, but in fewer moves
                                     seenStates[ns.Key] = ns;
-                                    queue.Enqueue(ns, ns.MaxCost(costs));
+                                    queue.Enqueue(ns, ns.DirHistory.Length + ns.MaxCost(costs));
                                 }
                             }
                             else {
                                 seenStates[ns.Key] = ns;
-                                queue.Enqueue(ns, ns.MaxCost(costs));
+                                queue.Enqueue(ns, ns.DirHistory.Length + ns.MaxCost(costs));
                             }
                         }
                     }
