@@ -1,7 +1,7 @@
 namespace y26 {
-    public class D0 : AoCDay {
+    public class D11 : AoCDay {
 
-        public D0() : base(26, 0) {
+        public D11() : base(26, 11) {
             _DebugPrinting = true;
             _UseSample = false;
         }
