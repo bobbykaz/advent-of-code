@@ -1,8 +1,10 @@
+using Range = RangeUtils.Range;
+
 namespace y26 {
     public class D11 : AoCDay {
 
         public D11() : base(26, 11) {
-            _DebugPrinting = true;
+            _DebugPrinting = false;
             _UseSample = false;
         }
 
@@ -13,8 +15,6 @@ namespace y26 {
         }
 
         private record Instruction(bool isAdd, long val, Condition cond, long condVal) {
-            // acc = acc + 267881199536 if acc > 772109854279
-            // acc = 1003232217009 - acc
             public static Instruction Parse(string s) {
                 var pts = s.Split(" = ");
                 var eq = pts[1];
@@ -107,11 +107,100 @@ namespace y26 {
             return $"total= {total}";
         }
 
+        private Range BackCompute(Range answer, Instruction i) {
+            if (i.isAdd) {
+                // answer = acc + val
+                // answer - val = acc
+                return answer.ShiftRange(-i.val);
+            }
+
+            // isSub
+            // answer = i.val - acc
+            // acc = i.val - answer
+            // acc = i.val + -1 * answer
+            return answer.Negate().ShiftRange(i.val);
+        }
+
+        private List<Range> CombineRanges(List<Range> ranges) {
+            var ordered = ranges.OrderBy(r => r.Low).ThenBy(r => r.High).ToList();
+            PrintLn($"  Merging {ordered.Count} ranges");
+            var newRanges = new List<Range>();
+            var current = ordered.First();
+            for (int i = 1; i < ordered.Count; i++) {
+                var next = ordered[i];
+                if(next.Intersects(current) || next.Low == current.High + 1) {
+                    var merged = current.GetMergedRange(next, failIfNotIntersecting: false);
+                    PrintLn($"  Merging {current} and {next} -> {merged}");
+                    current = merged;
+                }
+                else {
+                    newRanges.Add(current);
+                    current = next;
+                }
+            }
+            newRanges.Add(current);
+            PrintLn($"  Merged to {newRanges.Count} ranges");
+            return newRanges;
+        }
+
         public override string P2() {
             var lines = InputAsLines();
-            var total = 0L;
-
-            return $"total= {total}";
+            lines.Reverse();
+            var currentRanges = new List<Range>();
+            currentRanges.Add(new Range(2026,2026));
+            foreach (var l in lines) {
+                PrintLn($"{l}");
+                var i = Instruction.Parse(l);
+                var newRanges = new List<Range>();
+                foreach (var r in currentRanges) {
+                    PrintLn($"  current: {r}");
+                    var possiblePrevAcc = BackCompute(r, i);
+                    // for conditionless instructions, just shift the answer
+                    if (i.cond == Condition.None) {
+                        PrintLn($"    shifting: {r} -> {possiblePrevAcc}");
+                        newRanges.Add(possiblePrevAcc);
+                    }
+                    
+                    if (i.cond == Condition.LessThan) {
+                        var evalCondRange = new Range(long.MinValue, i.condVal - 1);
+                        var skippedCondRange = new Range(i.condVal, long.MaxValue);
+                        
+                        var whenEvaluated = possiblePrevAcc.Intersect(evalCondRange);
+                        PrintLn($"    Condition: {r} -> {possiblePrevAcc} n {evalCondRange} -> {whenEvaluated}");
+                        if(whenEvaluated != null) {
+                            newRanges.Add(whenEvaluated);
+                        }
+                        
+                        var whenSkipped = r.Intersect(skippedCondRange);
+                        PrintLn($"    Skip: {r} -> {possiblePrevAcc} n {skippedCondRange} -> {whenSkipped}");
+                        if (whenSkipped != null) {
+                            newRanges.Add(whenSkipped);
+                        }
+                    }
+                    
+                    if (i.cond == Condition.GreaterThan) {
+                        var evalCondRange = new Range(i.condVal + 1, long.MaxValue);
+                        var skippedCondRange = new Range(long.MinValue, i.condVal);
+                        
+                        var whenEvaluated = possiblePrevAcc.Intersect(evalCondRange);
+                        PrintLn($"    Condition: {r} -> {possiblePrevAcc} n {evalCondRange} -> {whenEvaluated}");
+                        if(whenEvaluated != null) {
+                            newRanges.Add(whenEvaluated);
+                        }
+                        
+                        var whenSkipped = r.Intersect(skippedCondRange);
+                        PrintLn($"    Skip: {r} -> {possiblePrevAcc} n {skippedCondRange} -> {whenSkipped}");
+                        if (whenSkipped != null) {
+                            newRanges.Add(whenSkipped);
+                        }
+                    }
+                }
+                //PrintLn($"  {string.Join(",", newRanges)}");
+                currentRanges = CombineRanges(newRanges);
+            }
+            //currentRanges = CombineRanges(currentRanges);
+            PrintLn($"{string.Join(",", currentRanges)}");
+            return $"total ranges: {currentRanges.Count}; total points: {currentRanges.Sum(r =>r.DistinctPoints())}";
         }
     }
 }
