@@ -255,6 +255,24 @@ namespace y26 {
             }
 
             // returns 0 if no loop.
+
+            public DisjointSet<Pos> InitLoopCheck() {
+                var ds = new DisjointSet<Pos>();
+                foreach(var c in G.AllCells().Where(c => !(".#".Contains(c.V))) {
+                    ds.MakeSet(c.GetPos());
+                }
+
+                foreach(var c in G.AllCells().Where(c => !(".#".Contains(c.V))) {
+                    var tns = ConnectedNeighbors(c);
+                    foreach(var tn in tns) {
+                        ds.Union(c.GetPos(), tn.GetPos());
+                    }
+                }
+
+                return ds;
+
+            }
+
             public int TracesInLoop(Pos start) {
                 var currentMaybe = G.GetCellIfValid(start);
                 
