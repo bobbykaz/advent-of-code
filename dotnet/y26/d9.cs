@@ -130,6 +130,13 @@ namespace y26 {
             public List<Cell<char>> FindDmgd() {
                 return G.AllCells().Where(cell => cell.V == '.').ToList();
             }
+            
+            public List<Cell<char>> FindNearbyDmgd(Cell<char> last) {
+                var neighbors = G.CardinalNeighbors(last.R, last.C).Where(c => c.V == '.').ToList();
+                if(!neighbors.Any())
+                    return FindDmgd();
+                return neighbors;
+            }
 
             public Decision? MakeNextDecision(Cell<char> cell, Stack<char> options) {
                 if (options.Count == 0) {
@@ -278,8 +285,8 @@ namespace y26 {
                 return vm.VisitedCount();
             }
 
-            public Decision? getNewDecision() {
-                var dmg = FindDmgd();
+            public Decision? getNewDecision(Cell<char>? last) {
+                var dmg = last.HasValue? FindNearbyDmgd(last.Value) : FindDmgd();
                 foreach (var n in dmg) {
                     var options = deduceOptions(n.R, n.C, true);
                     if (options.Any())
@@ -288,9 +295,6 @@ namespace y26 {
                 
                 return null;
             }
-            
-            private void ProcessNewDecision(Stack<Decision> history, int totalTraceableCells) {}
-
 
             private Stack<Decision> InitStack() {
                 var allRemaining = FindDmgd().ToList().Count;
@@ -298,7 +302,7 @@ namespace y26 {
                 PrintLn($"Remaining dmged: {allRemaining};");
                 PrintLn($"totalTraceableCells: {TotalTraceableCells};");
                 var decisions = new Stack<Decision>();
-                var d = getNewDecision();
+                var d = getNewDecision(null);
                 if (d == null) {
                     throw new ArgumentException("There has to be one thing available?");}
                 decisions.Push(d);PrintLn($"Starting decision {d}");
@@ -337,7 +341,7 @@ namespace y26 {
                                 }
                                 else {
                                     PrintLn($"    not a loop, keep going");
-                                    var continuedDecision = getNewDecision();
+                                    var continuedDecision = getNewDecision(workingCell);
                                     if (continuedDecision != null) {
                                         PrintLn($"      next - {continuedDecision}");
                                         decisions.Push(continuedDecision);
@@ -350,7 +354,7 @@ namespace y26 {
                             }
                             else {
                                 PrintLn($"    trace-neighbors not full, keep going");
-                                var continuedDecision = getNewDecision();
+                                var continuedDecision = getNewDecision(workingCell);
                                 if (continuedDecision != null) {
                                     PrintLn($"      next - {continuedDecision}");
                                     decisions.Push(continuedDecision);
