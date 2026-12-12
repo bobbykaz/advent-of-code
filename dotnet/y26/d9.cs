@@ -6,7 +6,7 @@ namespace y26 {
 
         public D9() : base(26, 9) {
             _DebugPrinting = true;
-            _UseSample = true;
+            _UseSample = false;
         }
 
         private class Board(Grid<char> grid, bool print = false) {
@@ -291,17 +291,24 @@ namespace y26 {
             
             private void ProcessNewDecision(Stack<Decision> history, int totalTraceableCells) {}
 
-            public bool p2() {
+
+            private Stack<Decision> InitStack() {
                 var allRemaining = FindDmgd().ToList().Count;
-                var totalTraceableCells = G.AllCells().Count(c => c.V != '#');
+                TotalTraceableCells = G.AllCells().Count(c => c.V != '#');
                 PrintLn($"Remaining dmged: {allRemaining};");
-                PrintLn($"totalTraceableCells: {totalTraceableCells};");
+                PrintLn($"totalTraceableCells: {TotalTraceableCells};");
                 var decisions = new Stack<Decision>();
                 var d = getNewDecision();
                 if (d == null) {
                     throw new ArgumentException("There has to be one thing available?");}
                 decisions.Push(d);PrintLn($"Starting decision {d}");
-                
+
+                return decisions;
+            }
+
+            private int TotalTraceableCells = 0;
+            public bool p2() {
+                var decisions = InitStack();
                 while (decisions.Count != 0) {
                     var lastDecision = decisions.Pop();
                     PrintLn($"Last Decision: {lastDecision}; Depth {decisions.Count}");
@@ -319,7 +326,7 @@ namespace y26 {
                             var connectedNeighbors = ConnectedNeighbors(workingCell);
                             if (AllCellsAreTraces(connectedNeighbors) && connectedNeighbors.Count == 2) {
                                 var loopCount = TracesInLoop(workingCell.GetPos());
-                                if (loopCount == totalTraceableCells) {
+                                if (loopCount == TotalTraceableCells) {
                                     PrintLn("Finished!");
                                     return true;
                                 }
@@ -360,7 +367,8 @@ namespace y26 {
                         }
                     }
                     else {
-                        G.G[d.Choice.R][d.Choice.C] = '.';
+                        var lastCell = lastDecision.Choice;
+                        G.G[lastCell.R][lastCell.C] = '.';
                     }
                 }
              
@@ -397,7 +405,7 @@ namespace y26 {
         public override string P2() {
             var lines = InputAsLines();
             var grid = Utilties.RectangularCharGridFromLines(lines);
-            board = new Board(grid, print:true);
+            board = new Board(grid, print:false);
             board.Deduce();
             PrintLn("================Starting P2");
             board.G.Print();
