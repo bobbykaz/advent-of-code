@@ -44,15 +44,11 @@ namespace y26 {
                     if (v == '.') {
                         var cellDeducedNoDmg = deduceCell(r, c, includeDamaged:false);
                         if (cellDeducedNoDmg) {
-                            //Console.WriteLine($"Deduced (no dmg) at {r}, {c}: {G.G[r][c]} (from {v}) ===========");
-                            //G.Print();
                             anyUpdates = true;
                         }
                         else {
                             var cellDeduced = deduceCell(r, c, includeDamaged:true);
                             if (cellDeduced) {
-                                //Console.WriteLine($"Deduced (with dmg) at {r}, {c}: {G.G[r][c]} (from {v}) ===========");
-                                //G.Print();
                                 anyUpdates = true;
                             }
                         }
@@ -149,7 +145,7 @@ namespace y26 {
                 return MakeNextDecision(current.Choice, current.RemainingChoices);
             }
 
-            public List<Cell<char>> TraceNeighbors(Cell<char> cell) {
+            public List<Cell<char>> ConnectedNeighbors(Cell<char> cell) {
                 var result = new List<Cell<char>>();
                 Cell<char>? a = null;
                 Cell<char>? b = null;
@@ -269,7 +265,7 @@ namespace y26 {
                 
                 while (queue.Any()) {
                     var next = queue.Dequeue();
-                    var neighbors = TraceNeighbors(next);
+                    var neighbors = ConnectedNeighbors(next);
                     if (!AllCellsAreTraces(neighbors)) return 0;
                     foreach (var n in neighbors) {
                         if (!vm.WasVisited(n.GetPos())) {
@@ -292,11 +288,13 @@ namespace y26 {
                 
                 return null;
             }
+            
+            private void ProcessNewDecision(Stack<Decision> history, int totalTraceableCells) {}
 
             public bool p2() {
-                var allRemaining = FindDmgd().Select(c => (c, deduceOptions(c.R,c.C, true))).OrderBy(tuple => tuple.Item2.Count).ToList();
+                var allRemaining = FindDmgd().ToList().Count;
                 var totalTraceableCells = G.AllCells().Count(c => c.V != '#');
-                PrintLn($"Remaining dmged: {allRemaining.Count};");
+                PrintLn($"Remaining dmged: {allRemaining};");
                 PrintLn($"totalTraceableCells: {totalTraceableCells};");
                 var decisions = new Stack<Decision>();
                 var d = getNewDecision();
@@ -304,23 +302,22 @@ namespace y26 {
                     throw new ArgumentException("There has to be one thing available?");}
                 decisions.Push(d);PrintLn($"Starting decision {d}");
                 
-                
                 while (decisions.Count != 0) {
                     var lastDecision = decisions.Pop();
-                    PrintLn("=========================");
-                    if(_print)
-                        G.Print();
                     PrintLn($"Last Decision: {lastDecision}; Depth {decisions.Count}");
                     var currentDecision = MakeNextDecision(lastDecision);
                     if (currentDecision != null) {
                         var workingCell = currentDecision.Choice;
                         PrintLn($"    current {workingCell.V} from {currentDecision}");
                         decisions.Push(currentDecision);
+                        PrintLn("=========================");
+                        if(_print)
+                            G.Print();
+                        
                         if (NewTraceIsValid(workingCell)) {
                             G.G[workingCell.R][workingCell.C] = workingCell.V;
-                            var traceNeighbors = TraceNeighbors(workingCell);
-                            if (AllCellsAreTraces(traceNeighbors)) {
-                                // possibly completed a loop - check
+                            var connectedNeighbors = ConnectedNeighbors(workingCell);
+                            if (AllCellsAreTraces(connectedNeighbors) && connectedNeighbors.Count == 2) {
                                 var loopCount = TracesInLoop(workingCell.GetPos());
                                 if (loopCount == totalTraceableCells) {
                                     PrintLn("Finished!");
@@ -359,14 +356,15 @@ namespace y26 {
                         }
                         else {
                             PrintLn($"    current {workingCell.V} from {currentDecision} INVALID");
+                            G.G[workingCell.R][workingCell.C] = '.';
                         }
                     }
                     else {
-                        //rollback
                         G.G[d.Choice.R][d.Choice.C] = '.';
                     }
                 }
              
+                PrintLn("Failed, exiting");
                 return false;
             }
 

@@ -1,23 +1,138 @@
+using Grids;
+
 namespace y26 {
     public class D12 : AoCDay {
 
+        private char parseRoomName(string roomName) {
+            //Room "a":
+            var pts = roomName.Split("\"");
+            if(pts[0] != "Room " || pts[1].Length != 1 || pts[2] != ":") 
+                throw new ArgumentException($"Invalid room name {roomName}");
+
+            return pts[1].ToCharArray().First();
+        }
+
+        private void assertSpace(string l) {
+            if(l != "") throw new ArgumentException($"Invalid space line {l}");
+        }
+        
+        private Dictionary<char, Room> Parse() {
+            var lines = InputAsLines();
+            var rslt = new Dictionary<char, Room>();
+            int i = 0;
+            bool first = true;
+            while (i < lines.Count) {
+                if (!first) {
+                    assertSpace(lines[i]); i++;
+                    assertSpace(lines[i]); i++;
+                }
+                first = false;
+                var roomName = parseRoomName(lines[i]); i++;
+                assertSpace(lines[i]); i++;
+                var rtlines = new List<String>();
+                while (lines[i] != "") {
+                    rtlines.Add(lines[i]);
+                    i++;
+                }
+                var recTemp = Utilties.RectangularCharGridFromLines(rtlines);
+                assertSpace(lines[i]); i++;
+                
+                var mlines = new List<String>();
+                
+                while (i < lines.Count && lines[i] != "") {
+                    mlines.Add(lines[i]);
+                    i++;
+                }
+                var mundane = Utilties.RectangularCharGridFromLines(mlines);
+                
+                var room = new Room(roomName,recTemp, new MundaneGrid(mundane));
+                room.Mundane.Init();
+                rslt[room.Name] = room;
+            }
+            
+            return rslt;
+        }
+        
+        private record Room(char Name, Grid<Char> RecTemplate, MundaneGrid Mundane) {
+            public void Print() {
+                Console.WriteLine($"Room \"{Name}\":");
+                Console.WriteLine($"");
+                RecTemplate.Print();
+                Console.WriteLine($"");
+                Mundane.G.Print();
+            }
+            
+        }
+
+        private record MundaneGrid(Grid<char> G) {
+
+            public Pos Left = new Pos(0, 0);
+            public Pos Right = new Pos(0, 0);
+            public Pos Top = new Pos(0, 0);
+            public Pos Bottom = new Pos(0, 0);
+
+            private Dictionary<string, long> _costs = [];
+
+            public void Init() {
+                var midWidth = G.Width / 2;
+                var midHeight = G.Height / 2;
+                
+                Left = new Pos(midWidth, 0);
+                Right = new Pos(midWidth, midHeight);
+                Top = new Pos(midHeight, 0);
+                Bottom = new Pos(midHeight, midWidth);
+            }
+
+            public Pos DirToPos(string dir) {
+               var rslt = dir switch {
+                    "U" => Top,
+                    "D" => Bottom,
+                    "R" => Left,
+                    "L" => Right,
+                     _ => throw new ArgumentException("Bad Dir")
+                };
+               
+               return rslt;
+            }
+
+            public bool EdgesConnected(string dirFrom, string dirTo) {
+                return Cost(dirFrom, dirTo) != -1;
+            }
+            
+            public long Cost(string dirFrom, string dirTo) {
+                var start = DirToPos(dirFrom);
+                var end = DirToPos(dirTo);
+                var lookup = $"{start}-{end}";
+                if (!_costs.ContainsKey(lookup)) {
+                    var cost = GridUtilities.BfsPathLengthCardinal(G, start, end,".");
+                    var revlookup = $"{end}-{start}";
+                    _costs[lookup] = cost;
+                    _costs[revlookup] = cost;
+                }
+                return _costs[lookup];
+            }
+        }
+
         public D12() : base(26, 12) {
             _DebugPrinting = true;
-            _UseSample = false;
+            _UseSample = true;
         }
 
         public override string P1() {
-            var lines = InputAsLines();
+            var rooms = Parse();
+            
+            // Memoize: BFS through the mundane grid to get the shortest path from side to side
+            // Memoize: Do 1 level of expansion, use the above calculated values to
+            //          figure out the best path from any edge to any other edge (include +1 to transit grids)
+            // Level 2 based on 1, 3 based on 2, etc
+            
             var total = 0L;
 
             return $"total= {total}";
         }
 
         public override string P2() {
-            var lines = InputAsLines();
-            var total = 0L;
-
-            return $"total= {total}";
+            return "Did you finish everything else?";
         }
     }
 }
