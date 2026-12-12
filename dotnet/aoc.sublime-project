@@ -1,0 +1,36 @@
+{
+  "folders": [
+    {
+      "path": ".",
+      "folder_exclude_patterns": ["bin", "obj", ".vs", ".idea", "TestResults"],
+      "file_exclude_patterns": ["*.user"]
+    }
+  ],
+
+  "settings": {
+    "tab_size": 4,
+    "translate_tabs_to_spaces": true,
+    "rulers": [120]
+  },
+
+  "build_systems": [
+    {
+      "name": "AdventOfCode",
+      "selector": "source.cs",
+      "working_dir": "$project_path",
+      "shell_cmd": "dotnet build --nologo -clp:NoSummary",
+      "file_regex": "^\\s*(.+?)\\((\\d+),(\\d+)\\): (?:error|warning) (.*?)(?: \\[.*\\])?$",
+      "env": {
+        "PATH": "/usr/local/share/dotnet:$HOME/.dotnet/tools:$PATH",
+        "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
+      },
+      "variants": [
+        { "name": "Run",          "shell_cmd": "./run.sh" },
+        { "name": "Test",         "shell_cmd": "dotnet test --nologo" },
+        { "name": "Clean",        "shell_cmd": "dotnet clean --nologo" },
+        { "name": "Format check", "shell_cmd": "dotnet format --verify-no-changes" },
+        { "name": "Format fix",   "shell_cmd": "dotnet format" }
+      ]
+    }
+  ]
+}
