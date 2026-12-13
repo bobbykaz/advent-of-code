@@ -53,19 +53,7 @@ namespace y26 {
             return rslt;
         }
         
-        private record Room(char Name, Grid<Char> RecTemplate, MundaneGrid Mundane) {
-            public void Print() {
-                Console.WriteLine($"Room \"{Name}\":");
-                Console.WriteLine($"");
-                RecTemplate.Print();
-                Console.WriteLine($"");
-                Mundane.G.Print();
-            }
-            
-        }
-
         private record MundaneGrid(Grid<char> G) {
-
             public Pos Left = new Pos(0, 0);
             public Pos Right = new Pos(0, 0);
             public Pos Top = new Pos(0, 0);
@@ -90,15 +78,15 @@ namespace y26 {
             }
 
             public Pos DirToPos(string dir) {
-               var rslt = dir switch {
+                var rslt = dir switch {
                     "U" => Top,
                     "D" => Bottom,
                     "R" => Right,
                     "L" => Left,
-                     _ => throw new ArgumentException("Bad Dir")
+                    _ => throw new ArgumentException("Bad Dir")
                 };
                
-               return rslt;
+                return rslt;
             }
 
             public bool EdgesConnected(string dirFrom, string dirTo) {
@@ -117,6 +105,82 @@ namespace y26 {
                 }
                 return _costs[lookup];
             }
+        }
+        
+        private record Room(char Name, Grid<Char> RecTemplate, MundaneGrid Mundane) {
+            private Grid<char> G => RecTemplate;
+            
+            public void Print() {
+                Console.WriteLine($"Room \"{Name}\":");
+                Console.WriteLine($"");
+                RecTemplate.Print();
+                Console.WriteLine($"");
+                Mundane.G.Print();
+            }
+            
+            public Pos Left = new Pos(0, 0);
+            public Pos Right = new Pos(0, 0);
+            public Pos Top = new Pos(0, 0);
+            public Pos Bottom = new Pos(0, 0);
+
+            public void Init() {
+                var midWidth = G.Width / 2;
+                var midHeight = G.Height / 2;
+                
+                Left = new Pos(midHeight, 0);
+                Right = new Pos(midHeight, G.LastColIndex);
+                Top = new Pos(0, midWidth);
+                Bottom = new Pos(G.LastRowIndex, midWidth);
+
+                for (int i = 0; i < 9; i++) {
+                    // do we need 8 or 9? levels to memos?
+                    _costs.Add([]);
+                }
+                
+                var LU = Cost(0,"L", "U");
+                var LR = Cost(0,"L", "R");
+                var LD = Cost(0,"L", "D");
+                var UD = Cost(0,"U", "D");
+                var UR = Cost(0,"U", "R");
+                var RD = Cost(0,"R", "D");
+            }
+
+            public Pos DirToPos(string dir) {
+                var rslt = dir switch {
+                    "U" => Top,
+                    "D" => Bottom,
+                    "R" => Right,
+                    "L" => Left,
+                    _ => throw new ArgumentException("Bad Dir")
+                };
+               
+                return rslt;
+            }
+
+            public bool EdgesConnected(int level, string dirFrom, string dirTo) {
+                return Cost(level, dirFrom, dirTo) != -1;
+            }
+            
+            private List<Dictionary<string, long>> _costs = [];
+            
+            public long Cost(int level, string dirFrom, string dirTo) { ;
+                var start = DirToPos(dirFrom);
+                var end = DirToPos(dirTo);
+                var lookup = $"{start}-{end}";
+                if (!_costs[level].ContainsKey(lookup)) {
+                    //room level BFS - instead of moving cell by cell, you move from edge to edge.
+                    // L -> R in one cell is the cost of the grid below it
+                    // R -> transit cell -> L is 1
+                    // check what maps actually have exits 'out' of the map (can connect to higher levels) for a simplification
+                    throw new Exception("Not implemented");
+                    
+                    // var revlookup = $"{end}-{start}";
+                    // _costs[level][lookup] = cost;
+                    // _costs[level][revlookup] = cost;
+                }
+                return _costs[level][lookup];
+            }
+            
         }
 
         public D12() : base(26, 12) {
