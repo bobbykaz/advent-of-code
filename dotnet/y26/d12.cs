@@ -77,18 +77,24 @@ namespace y26 {
                 var midWidth = G.Width / 2;
                 var midHeight = G.Height / 2;
                 
-                Left = new Pos(midWidth, 0);
-                Right = new Pos(midWidth, midHeight);
-                Top = new Pos(midHeight, 0);
-                Bottom = new Pos(midHeight, midWidth);
+                Left = new Pos(midHeight, 0);
+                Right = new Pos(midHeight, G.LastColIndex);
+                Top = new Pos(0, midWidth);
+                Bottom = new Pos(G.LastRowIndex, midWidth);
+                var LU = Cost("L", "U");
+                var LR = Cost("L", "R");
+                var LD = Cost("L", "D");
+                var UD = Cost("U", "D");
+                var UR = Cost("U", "R");
+                var RD = Cost("R", "D");
             }
 
             public Pos DirToPos(string dir) {
                var rslt = dir switch {
                     "U" => Top,
                     "D" => Bottom,
-                    "R" => Left,
-                    "L" => Right,
+                    "R" => Right,
+                    "L" => Left,
                      _ => throw new ArgumentException("Bad Dir")
                 };
                
@@ -99,7 +105,7 @@ namespace y26 {
                 return Cost(dirFrom, dirTo) != -1;
             }
             
-            public long Cost(string dirFrom, string dirTo) {
+            public long Cost(string dirFrom, string dirTo) { ;
                 var start = DirToPos(dirFrom);
                 var end = DirToPos(dirTo);
                 var lookup = $"{start}-{end}";

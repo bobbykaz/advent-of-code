@@ -538,19 +538,18 @@ namespace Grids {
         }
 
         /// <summary>
-        /// Uses BFS to find the shortest path from start to end. Only chars in validPathChars are traversed.
-        /// Returns -1 if start & end aren't connected.
+        /// Uses BFS to find the shortest path from start to end. <br/>Only chars in validPathChars are traversed.
+        /// <br/>Returns -1 if start and end aren't connected.
         /// </summary>
         public static long BfsPathLengthCardinal(Grid<char> g, Pos start, Pos end, string validPathChars) {
             var vm = new VisitedMap();
             vm.Visit(start);
             var queue = new Queue<(Cell<char>, long)>();
-            var startCell = g.GetCellIfValid(start);
-            if (startCell == null) { throw new ArgumentException($"bad start cell {start}"); }
-            queue.Enqueue((startCell.Value, 0));
+            var startCell = g.GetCell(start);
+            queue.Enqueue((startCell, 0));
             while (queue.Any()) {
                 var (pos, distTo) = queue.Dequeue();
-                if (pos.GetPos() != end)
+                if (pos.GetPos() == end)
                     return distTo;
                 var neighbors = g.CardinalNeighbors(pos.R, pos.C)
                     .Where(c => validPathChars.Contains(c.V) && !vm.WasVisited(c.GetPos()));
