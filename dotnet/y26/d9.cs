@@ -38,8 +38,7 @@ namespace y26 {
                 });
                 return total;
             }
-//7,917,554,176
-//8,650,140,525
+            
             private bool deduceStep() {
                 bool anyUpdates = false;
                 G.ForEachRowCol((r, c, v) => {
@@ -146,20 +145,6 @@ namespace y26 {
                 return G.FirstCell(c => c.V == '.');
             }
 
-            public Decision? MakeNextDecision(Cell<char> cell, Stack<char> options) {
-                if (options.Count == 0) {
-                    return null;
-                }
-
-                var next = options.Pop();
-                var newCell = new Cell<char>(cell.R, cell.C, next);
-                return new Decision(newCell, options);
-            }
-            
-            public Decision? MakeNextDecision(Decision current) {
-                return MakeNextDecision(current.Choice, current.RemainingChoices);
-            }
-
             public List<Cell<char>> ConnectedNeighbors(Cell<char> cell) {
                 var result = new List<Cell<char>>();
                 Cell<char>? a = null;
@@ -220,35 +205,35 @@ namespace y26 {
                 var r = G.GetNeighbor(cell, "R");
                 switch (cell.V) {
                     case 'F':
-                        return NeighborOK(u, true, ".#-LJ")
-                               && NeighborOK(d, false, ".LJ|")
-                               && NeighborOK(l, true, ".J7|")
-                               && NeighborOK(r, false, ".J7-");
+                        return NeighborOK(u, true, "-LJ")
+                               && NeighborOK(d, false, "LJ|")
+                               && NeighborOK(l, true, "J7|")
+                               && NeighborOK(r, false, "J7-");
                     case 'L':
-                        return NeighborOK(u, false, ".7|F")
-                            && NeighborOK(d, true,".7F-")
-                            && NeighborOK(l, true, ".7J|")
-                            && NeighborOK(r, false,".7J-");
+                        return NeighborOK(u, false, "7|F")
+                            && NeighborOK(d, true,"7F-")
+                            && NeighborOK(l, true, "7J|")
+                            && NeighborOK(r, false,"7J-");
                     case '-':
-                        return NeighborOK(u, true, ".LJ-")
-                               && NeighborOK(d, true,".7F-")
-                               && NeighborOK(l, false, ".-LF")
-                               && NeighborOK(r, false,".-7J");
+                        return NeighborOK(u, true, "LJ-")
+                               && NeighborOK(d, true,"7F-")
+                               && NeighborOK(l, false, "-LF")
+                               && NeighborOK(r, false,"-7J");
                     case '7':
-                        return NeighborOK(u, true, ".-JL")
-                               && NeighborOK(d, false,".JL|")
-                               && NeighborOK(l, false, ".LF-")
-                               && NeighborOK(r, true,".|FL");
+                        return NeighborOK(u, true, "-JL")
+                               && NeighborOK(d, false,"JL|")
+                               && NeighborOK(l, false, "LF-")
+                               && NeighborOK(r, true,"|FL");
                     case 'J':
-                        return NeighborOK(u, false, ".|F7")
-                               && NeighborOK(d, true,".F7-")
-                               && NeighborOK(l, false, ".F-L")
-                               && NeighborOK(r, true,".FL|");
+                        return NeighborOK(u, false, "|F7")
+                               && NeighborOK(d, true,"F7-")
+                               && NeighborOK(l, false, "F-L")
+                               && NeighborOK(r, true,"FL|");
                     case '|':
-                        return NeighborOK(u, false, ".|F7")
-                               && NeighborOK(d, false,".|LJ")
-                               && NeighborOK(l, true, ".7|J")
-                               && NeighborOK(r, true,".FL|");
+                        return NeighborOK(u, false, "|F7")
+                               && NeighborOK(d, false,"|LJ")
+                               && NeighborOK(l, true, "7|J")
+                               && NeighborOK(r, true,"FL|");
                     default:
                         throw new ArgumentException($"Somehow got the wrong value for {cell}");
                 }
@@ -260,28 +245,6 @@ namespace y26 {
                 if (n.Any(c => c.V == '#'))
                     throw new ArgumentException($"Somehow got obstruction in {string.Join(", ", n)}");
                 return true;
-            }
-
-            // returns 0 if no loop.
-
-            public DisjointSet<Pos> InitLoopCheck() {
-                var ds = new DisjointSet<Pos>();
-                foreach(var c in G.AllCells().Where(c => !(".#".Contains(c.V)))) {
-                    ds.MakeSet(c.GetPos());
-                }
-
-                foreach(var c in G.AllCells().Where(c => !(".#".Contains(c.V)))) {
-                    var tns = ConnectedNeighbors(c);
-                    foreach(var tn in tns) {
-                        ds.Union(c.GetPos(), tn.GetPos());
-                    }
-                }
-
-                return ds;
-            }
-
-            public int TracesInLoopDS(Pos newlyAdded, DisjointSet<Pos> ds) {
-                return 0;
             }
 
             public int TracesInLoop(Pos start) {
@@ -314,39 +277,19 @@ namespace y26 {
                 return vm.VisitedCount();
             }
 
-            public Decision? getNewDecision(Cell<char>? last) {
-                var dmg = FindDmgd();
-                foreach (var n in dmg) {
-                    var options = deduceOptions(n.R, n.C, true);
-                    if (options.Any())
-                        return new Decision(n, options);
-                }
-                
-                return null;
-            }
-
-            private Stack<Decision> InitStack() {
+            public bool p2recurs() {
                 var allRemaining = FindDmgd().ToList().Count;
                 TotalTraceableCells = G.AllCells().Count(c => c.V != '#');
                 PrintLn($"Remaining dmged: {allRemaining};");
                 PrintLn($"totalTraceableCells: {TotalTraceableCells};");
-                var decisions = new Stack<Decision>();
-                var d = getNewDecision(null);
-                if (d == null) {
-                    throw new ArgumentException("There has to be one thing available?");}
-                decisions.Push(d);PrintLn($"Starting decision {d}");
-
-                return decisions;
-            }
-
-            public bool p2recurs() {
-                var initDecision = InitStack();
-                var first = initDecision.Pop();
+                var first = G.FirstCell(c => c.V == '.');
+                var remainingChoices = deduceOptions(first.R, first.C, true);
+                    
                 var result = false;
-                while (!result && first.RemainingChoices.Any()) {
-                    var nextCh = first.RemainingChoices.Pop();
-                    G.G[first.Choice.R][first.Choice.C] = nextCh;
-                    result = p2r(1, G.GetCell(first.Choice.GetPos()));
+                while (!result && remainingChoices.Any()) {
+                    var nextCh = remainingChoices.Pop();
+                    G.G[first.R][first.C] = nextCh;
+                    result = p2r(1, G.GetCell(first.GetPos()));
                 }
                 return result;
             }
@@ -354,6 +297,7 @@ namespace y26 {
 
             private long applies;
             private long rollbacks;
+            private int TotalTraceableCells = 0;
             private bool p2r(int appliedTraces, Cell<char> lastApplied) {
                 applies++;
                 if (appliedTraces % 100 == 0) {
@@ -379,7 +323,6 @@ namespace y26 {
                                 PrintLn("Finished!");
                                 return true;
                             }
-
                             if (loopCount > 0) {
                                 G.G[applied.R][applied.C] = '.';
                                 rollbacks++;
@@ -407,87 +350,11 @@ namespace y26 {
                 rollbacks++;
                 return false;
             }
-            
-            private int TotalTraceableCells = 0;
-            public bool p2() {
-                var decisions = InitStack();
-                while (decisions.Count != 0) {
-                    var lastDecision = decisions.Pop();
-                    PrintLn($"Last Decision: {lastDecision}; Depth {decisions.Count}");
-                    var currentDecision = MakeNextDecision(lastDecision);
-                    if (currentDecision != null) {
-                        var workingCell = currentDecision.Choice;
-                        PrintLn($"    current {workingCell.V} from {currentDecision}");
-                        decisions.Push(currentDecision);
-                        PrintLn("=========================");
-                        if(_print)
-                            G.Print();
-                        
-                        if (NewTraceIsValid(workingCell)) {
-                            G.G[workingCell.R][workingCell.C] = workingCell.V;
-                            var connectedNeighbors = ConnectedNeighbors(workingCell);
-                            if (AllCellsAreTraces(connectedNeighbors) && connectedNeighbors.Count == 2) {
-                                var loopCount = TracesInLoop(workingCell.GetPos());
-                                if (loopCount == TotalTraceableCells) {
-                                    PrintLn("Finished!");
-                                    return true;
-                                }
-
-                                if (loopCount > 0) {
-                                    //PrintLn($"    non-complete loop found {loopCount}; rolling back;");
-                                    G.G[workingCell.R][workingCell.C] = '.';
-                                }
-                                else {
-                                    //PrintLn($"    not a loop, keep going");
-                                    var continuedDecision = getNewDecision(workingCell);
-                                    if (continuedDecision != null) {
-                                        //PrintLn($"      next - {continuedDecision}");
-                                        decisions.Push(continuedDecision);
-                                    }
-                                    else {
-                                        //PrintLn($"      no choices, rollback");
-                                        G.G[workingCell.R][workingCell.C] = '.';
-                                    }
-                                }
-                            }
-                            else {
-                                //PrintLn($"    trace-neighbors not full, keep going");
-                                var continuedDecision = getNewDecision(workingCell);
-                                if (continuedDecision != null) {
-                                    //PrintLn($"      next - {continuedDecision}");
-                                    decisions.Push(continuedDecision);
-                                }
-                                else {
-                                    //PrintLn($"      no choices, rollback");
-                                    G.G[workingCell.R][workingCell.C] = '.';
-                                }
-                            }
-                        }
-                        else {
-                            //PrintLn($"    current {workingCell.V} from {currentDecision} INVALID");
-                            G.G[workingCell.R][workingCell.C] = '.';
-                        }
-                    }
-                    else {
-                        var lastCell = lastDecision.Choice;
-                        G.G[lastCell.R][lastCell.C] = '.';
-                    }
-                }
-             
-                PrintLn("Failed, exiting");
-                return false;
-            }
 
             private void PrintLn(string msg) {
                 if (_print) {
                     Console.WriteLine(msg);
                 }
-            }
-        }
-
-        private record Decision(Cell<char> Choice, Stack<char> RemainingChoices) {
-            public override string ToString() {
-                return $"[{Choice} = ( {string.Join(",", RemainingChoices)} )]";
             }
         }
 
@@ -498,34 +365,12 @@ namespace y26 {
             var grid = Utilties.RectangularCharGridFromLines(lines);
             board = new Board(grid);
             board.Deduce();
-            
             var total = board.Measure();
-
             return $"total= {total}";
         }
 
         public override string P2() {
-            var lines = InputAsLines();
-            var grid = Utilties.RectangularCharGridFromLines(lines);
-            board = new Board(grid, print:false);
-            board.Deduce();
-            
-            var starttotalTraces = board.G.AllCells().Count(c => c.V != '#');
-            var starttotalObstructions = board.G.AllCells().Count(c => c.V == '#');
-            var starttotalDmg = board.G.AllCells().Count(c => c.V == '.');
-            
             board.p2recurs();
-            
-            PrintLn("================ending P2");
-            board.G.Print();
-            PrintLn("==============");
-
-            var totalTraces = board.G.AllCells().Count(c => c.V != '#');
-            var totalObstructions = board.G.AllCells().Count(c => c.V == '#');
-            var totalDmg = board.G.AllCells().Count(c => c.V == '.');
-            var loopCount = board.TracesInLoop(new Pos(5, 1));
-            PrintLn($"Start Traces: {starttotalTraces}, Start obstructions: {starttotalObstructions}, Start dmg: {starttotalDmg}");
-            PrintLn($" Total Traces: {totalTraces}, total obstructions: {totalObstructions}, total dmg: {totalDmg}, loop count: {loopCount}");
             var total = board.Measure();
 
             return $"total= {total}";
