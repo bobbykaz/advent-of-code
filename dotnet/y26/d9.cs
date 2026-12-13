@@ -5,7 +5,7 @@ namespace y26 {
 
         public D9() : base(26, 9) {
             _DebugPrinting = true;
-            _UseSample = true;
+            _UseSample = false;
         }
 
         private class Board(Grid<char> grid, bool print = false) {
@@ -22,7 +22,9 @@ namespace y26 {
             public long Measure() {
                 long total = 0L;
                 G.ForEachRowCol((r, c, v) => {
-                    var mult = 1 + r + 1000 * c;
+                    long rL = r;
+                    long cL = c;
+                    var mult = 1L + rL + 1000L * cL;
                     var num = v switch {
                         '|' => 2L,  // | takes 2 microseconds to print.
                         '-' => 3L,  // - takes 3 microseconds to print.
@@ -36,7 +38,8 @@ namespace y26 {
                 });
                 return total;
             }
-
+//7,917,554,176
+//8,650,140,525
             private bool deduceStep() {
                 bool anyUpdates = false;
                 G.ForEachRowCol((r, c, v) => {
@@ -217,7 +220,7 @@ namespace y26 {
                 var r = G.GetNeighbor(cell, "R");
                 switch (cell.V) {
                     case 'F':
-                        return NeighborOK(u, true, ".#-LJ|")
+                        return NeighborOK(u, true, ".#-LJ")
                                && NeighborOK(d, false, ".LJ|")
                                && NeighborOK(l, true, ".J7|")
                                && NeighborOK(r, false, ".J7-");
@@ -504,7 +507,7 @@ namespace y26 {
         public override string P2() {
             var lines = InputAsLines();
             var grid = Utilties.RectangularCharGridFromLines(lines);
-            board = new Board(grid, print:true);
+            board = new Board(grid, print:false);
             board.Deduce();
             
             var starttotalTraces = board.G.AllCells().Count(c => c.V != '#');
