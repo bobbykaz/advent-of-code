@@ -22,6 +22,28 @@ namespace Grids {
             }
         }
 
+        public Cell<T> FirstCell( Func<Cell<T>,bool> predicate)
+        {
+            var cell = FirstCellIfExists(predicate);
+            if (cell.HasValue) 
+                return cell.Value;
+            throw new Exception("No cell found matching predicate");
+        }
+        
+        public Cell<T>? FirstCellIfExists( Func<Cell<T>,bool> predicate)
+        {
+            for(int r = 0; r < Height; r++){
+                for( int c = 0; c < Width; c++) {
+                    var thisCell = new Cell<T>(r,c,G[r][c]);
+                    if (predicate(thisCell)) {
+                        return thisCell;
+                    }
+                }
+            }
+
+            return null;
+        }
+        
         public List<Cell<T>> AllCells()
         {
             var cells = new List<Cell<T>>();
@@ -93,6 +115,20 @@ namespace Grids {
 
             return GetCellIfValid(nr,nc);
 
+        }
+
+        public Cell<T> GetCell(Pos p) {
+            return GetCell(p.R,p.C);
+        }
+
+        public Cell<T> GetCell(int r, int c) {
+            if (r < 0 || c < 0)
+                throw new ArgumentException($"one of {r},{c} is less than zero");
+            
+            if (r > LastRowIndex || c > LastColIndex)
+                throw new ArgumentException($"one of {r},{c} is beyond last row,col indices ({LastRowIndex}, {LastColIndex})");
+            
+            return new Cell<T>(r, c, G[r][c]);
         }
 
         public Cell<T>? GetCellIfValid(Pos p) {
