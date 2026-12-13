@@ -124,6 +124,7 @@ namespace y26 {
                 var newRobots = this.Robots.Select(r => {
                     var cur = r.CurrentPos;
                     var newPosCell = g.GetNeighbor(cur.R, cur.C, dir);
+                    if(newPosCell == null) throw new Exception("uh oh, expected cell is null");
                     if (newPosCell.Value.V == '.' || newPosCell.Value.V == 'S') {
                         var newPos = new Pos(newPosCell.Value.R, newPosCell.Value.C);
                         return new Robot(newPos, r.SafeLocation);
@@ -145,8 +146,6 @@ namespace y26 {
                     grid.G[c.R][c.C] = '.';
                 } 
             }
-            
-            long total = 0L;
 
             List<Robot> robots = [];
             foreach (var robot in robCells) {
@@ -210,6 +209,7 @@ namespace y26 {
                     }
                 }
             }
+            if(best == null) throw new Exception("uh oh, best is null");
             PrintLn($" Best: {best.DirHistory.Length}; count: {count}; {best.DirHistory} ; ");
             return best.DirHistory.Length;
         }

@@ -359,7 +359,7 @@ namespace y26 {
         }
 
 
-        private Board board;
+        private Board board = new Board(new Grid<char>(1,1,'a'), false);
         public override string P1() {
             var lines = InputAsLines();
             var grid = Utilties.RectangularCharGridFromLines(lines);

@@ -234,26 +234,15 @@ namespace y26 {
         }
 
         private Cell<long> GetCellWithId(long id, Grid<long> grid) {
-            Cell<long>? cell = null;
-            grid.ForEachRowCol((r, c, v) => {
-                if (v == id) {
-                    var result = grid.GetCellIfValid(r, c);
-                    if (result.HasValue) {
-                        cell = result.Value;
-                    }
-                }
-            });
-            return cell.Value;
+            return grid.FirstCell(c => c.V == id);
         }
         
         public override string P2() {
-            var targetId = 2026;
             var v1 = new Vec2(47,30);
             var v2 = new Vec2(29,59);
             var v3 = new Vec2(56,35);
             
             if (_UseSample) {
-                targetId = 7;
                 v1 = new Vec2(11,20);
                 v2 = new Vec2(10,22);
                 v3 = new Vec2(12,20);

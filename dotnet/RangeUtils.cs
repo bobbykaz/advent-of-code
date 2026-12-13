@@ -18,6 +18,10 @@ public record Range(long Low, long High) {
         return false;
     }
 
+    public override int GetHashCode() {
+        return base.GetHashCode();
+    }
+    
     /// <summary>
     /// Create a new Range that is (Low+value,High+value)
     /// </summary>
