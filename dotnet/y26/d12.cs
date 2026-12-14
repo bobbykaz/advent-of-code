@@ -131,7 +131,7 @@ namespace y26 {
                 Left = new RoomPos(midHeight, 0, "L");
                 Right = new RoomPos(midHeight, G.LastColIndex, "R");
                 Top = new RoomPos(0, midWidth, "U");
-                Bottom = new RoomPos(G.LastRowIndex, midWidth, "U");
+                Bottom = new RoomPos(G.LastRowIndex, midWidth, "D");
 
                 for (int i = 0; i < 9; i++) {
                     // do we need 8 or 9? levels to memos?
@@ -182,7 +182,7 @@ namespace y26 {
             }
 
             private long findRoomEdgeFromToCost(int level, RoomPos start, RoomPos end) {
-                //Console.WriteLine($"      {level}: {start.Key} -> {end.Key}");
+                //if(level > 0) Console.WriteLine($"      {level}: {start.Key} -> {end.Key}");
                 var queue = new PriorityQueue<MoveTo, long>();
                 var visited = new Dictionary<string, long>();
                 queue.Enqueue(new MoveTo(0L, start), 0);
@@ -195,7 +195,7 @@ namespace y26 {
                     var inCellPosOptions = InCellNeighborPos(current);
                     var inCellMoves = new List<MoveTo>();
                     var targetRoomChar = RecTemplate.GetCell(current.R, current.C).V;
-                    //Console.WriteLine($"        {current}: {targetRoomChar} @ {curCost}");
+                    //if(level > 0) Console.WriteLine($"        {current}: {targetRoomChar} @ {curCost}");
                     var targetRoom = RoomMap[targetRoomChar];
                     foreach (var rp in inCellPosOptions) {
                         if (level == 0) {
@@ -213,6 +213,7 @@ namespace y26 {
                     var nextCellOption = NextCellNeighbor(curCost, current);
                     var allOptions = inCellMoves.Concat(nextCellOption).ToList();
                     foreach (var option in allOptions) {
+                        if(level > 0) Console.WriteLine($"          Option: {option}");
                         if (visited.ContainsKey(option.RP.Key)) {
                             if (option.Cost < visited[option.RP.Key]) {
                                 queue.Enqueue(option, option.Cost);
@@ -270,8 +271,8 @@ namespace y26 {
         }
 
         public D12() : base(26, 12) {
-            _DebugPrinting = true;
-            _UseSample = true;
+            _DebugPrinting = false;
+            _UseSample = false;
         }
 
         public override string P1() {
