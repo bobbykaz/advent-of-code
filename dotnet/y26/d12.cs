@@ -48,6 +48,7 @@ namespace y26 {
                 var room = new Room(roomName,recTemp, new MundaneGrid(mundane));
                 room.Mundane.Init();
                 rslt[room.Name] = room;
+                room.Init();
             }
             
             return rslt;
@@ -136,13 +137,17 @@ namespace y26 {
                     // do we need 8 or 9? levels to memos?
                     _costs.Add([]);
                 }
+            }
+
+            public void InitCost(int level) {
+                var LR = Cost(level,"L", "R");
+                var LU = Cost(level,"L", "U");
+                var LD = Cost(level,"L", "D");
+                var UD = Cost(level,"U", "D");
+                var UR = Cost(level,"U", "R");
+                var RD = Cost(level,"R", "D");
                 
-                var LU = Cost(0,"L", "U");
-                var LR = Cost(0,"L", "R");
-                var LD = Cost(0,"L", "D");
-                var UD = Cost(0,"U", "D");
-                var UR = Cost(0,"U", "R");
-                var RD = Cost(0,"R", "D");
+                Console.WriteLine($"    LR: {LR}; LU: {LU}; LD: {LD}; UD: {UD}; UR: {UR};  RD: {RD}");
             }
 
             public RoomPos DirToPos(string dir) {
@@ -163,62 +168,105 @@ namespace y26 {
             
             private List<Dictionary<string, long>> _costs = [];
             
-            public long Cost(int level, string dirFrom, string dirTo) { ;
-                var start = DirToPos(dirFrom);
-                var end = DirToPos(dirTo);
+            public long Cost(int level, string roomEdgeFrom, string roomEdgeTo) { ;
+                var start = DirToPos(roomEdgeFrom);
+                var end = DirToPos(roomEdgeTo);
                 var lookup = $"{start}-{end}";
                 if (!_costs[level].ContainsKey(lookup)) {
-                    //room level BFS - instead of moving cell by cell, you move from edge to edge.
-                    // L -> R in one cell is the cost of the grid below it
-                    // R -> transit cell -> L is 1
-                    // check what maps actually have exits 'out' of the map (can connect to higher levels) for a simplification
-                    throw new Exception("Not implemented");
-                    
-                    // var revlookup = $"{end}-{start}";
-                    // _costs[level][lookup] = cost;
-                    // _costs[level][revlookup] = cost;
+                    var cost = findRoomEdgeFromToCost(level, start, end);
+                    var revlookup = $"{end}-{start}";
+                    _costs[level][lookup] = cost;
+                    _costs[level][revlookup] = cost;
                 }
                 return _costs[level][lookup];
             }
 
-            private long CostLevel0(string dirFrom, string dirTo) {
-                var start = DirToPos(dirFrom);
-                var end = DirToPos(dirTo);
-                var lookup = $"{start}-{end}";
-                if (!_costs[0].ContainsKey(lookup)) {
-                    var queue = new Queue<(RoomPos, long)>();
-                    var visited = new HashSet<string>();
-                    queue.Enqueue((start, 0L));
-                    visited.Add(start.ToString());
-
-                    var found = false;
-                    while(!found && queue.Any()) {
-                        var (curPos, curCost) = queue.Dequeue();
-
+            private long findRoomEdgeFromToCost(int level, RoomPos start, RoomPos end) {
+                //Console.WriteLine($"      {level}: {start.Key} -> {end.Key}");
+                var queue = new PriorityQueue<MoveTo, long>();
+                var visited = new Dictionary<string, long>();
+                queue.Enqueue(new MoveTo(0L, start), 0);
+                visited[start.Key] = 0L;
+                while(queue.Count > 0) {
+                    var (curCost, current) = queue.Dequeue();
+                    if (current == end) {
+                        return curCost;
                     }
-                    //room level BFS - instead of moving cell by cell, you move from edge to edge.
-                    // L -> R in one cell is the cost of the grid below it
-                    // R -> transit cell -> L is 1
-                    // check what maps actually have exits 'out' of the map (can connect to higher levels) for a simplification
-                    throw new Exception("Not implemented");
-                    
-                    var revlookup = $"{end}-{start}";
-                    // _costs[0][lookup] = cost;
-                    // _costs[0][revlookup] = cost;
+                    var inCellPosOptions = InCellNeighborPos(current);
+                    var inCellMoves = new List<MoveTo>();
+                    var targetRoomChar = RecTemplate.GetCell(current.R, current.C).V;
+                    //Console.WriteLine($"        {current}: {targetRoomChar} @ {curCost}");
+                    var targetRoom = RoomMap[targetRoomChar];
+                    foreach (var rp in inCellPosOptions) {
+                        if (level == 0) {
+                            if (targetRoom.Mundane.EdgesConnected(current.Edge, rp.Edge)) {
+                                var cost = targetRoom.Mundane.Cost(current.Edge, rp.Edge);
+                                inCellMoves.Add(new MoveTo(curCost + cost, rp));
+                            }
+                        } else {
+                            if (targetRoom.EdgesConnected(level - 1, current.Edge, rp.Edge)) {
+                                var cost = targetRoom.Cost(level - 1, current.Edge, rp.Edge);
+                                inCellMoves.Add(new MoveTo(curCost + cost, rp));
+                            }
+                        }
+                    }
+                    var nextCellOption = NextCellNeighbor(curCost, current);
+                    var allOptions = inCellMoves.Concat(nextCellOption).ToList();
+                    foreach (var option in allOptions) {
+                        if (visited.ContainsKey(option.RP.Key)) {
+                            if (option.Cost < visited[option.RP.Key]) {
+                                queue.Enqueue(option, option.Cost);
+                                visited[option.RP.Key] = option.Cost;
+                            }
+                        } else {
+                            queue.Enqueue(option, option.Cost);
+                            visited[option.RP.Key] = option.Cost;
+                        }
+                    }
                 }
-                return _costs[0][lookup];
+
+                return -1;
+            }
+            
+            
+            public List<RoomPos> InCellNeighborPos(RoomPos pos) {
+                List<string> allEdges = ["U", "D", "L", "R" ];
+                return allEdges.Where(s => s != pos.Edge).Select(s => new RoomPos(pos.R, pos.C, s))
+                    .ToList();
+            }
+            
+            public List<MoveTo> NextCellNeighbor(long currentCost, RoomPos pos) {
+                var nextCell = RecTemplate.GetNeighbor(pos.R, pos.C, pos.Edge);
+                if (nextCell == null) 
+                    return [];
+                
+                var oppositeEdge = pos.OppositeEdge();
+                return [new MoveTo(currentCost + 1, new RoomPos(nextCell.Value.R, nextCell.Value.C, oppositeEdge))];
             }
 
+            
             public static Dictionary<char, Room> RoomMap = [];
             
         }
 
+        private record MoveTo(long Cost, RoomPos RP);
+        
         private record RoomPos(int R, int C, string Edge) {
             public override string ToString() {
                 return $"{R}-{C}-{Edge}";
             }
 
-            public string Key { get { return ToString(); } }
+            public string OppositeEdge() {
+                return Edge switch {
+                    "R" => "L",
+                    "L" => "R",
+                    "U" => "D",
+                    "D" => "U",
+                    _ => throw new ArgumentException("Bad Edge")
+                };
+            }
+
+            public string Key => ToString();
         }
 
         public D12() : base(26, 12) {
@@ -229,13 +277,16 @@ namespace y26 {
         public override string P1() {
             var rooms = Parse();
             Room.RoomMap = rooms;
-            
-            // Memoize: BFS through the mundane grid to get the shortest path from side to side
-            // Memoize: Do 1 level of expansion, use the above calculated values to
-            //          figure out the best path from any edge to any other edge (include +1 to transit grids)
-            // Level 2 based on 1, 3 based on 2, etc
-            
-            var total = 0L;
+
+            for (int i = 0; i < 2; i++) {
+                PrintLn($"Initializing costs {i}");
+                foreach (var room in rooms.Values) {
+                    PrintLn($"  Room {room.Name}");
+                    room.InitCost(i);
+                }
+            }
+
+            var total = rooms['T'].Cost(8, "L", "R");
 
             return $"total= {total}";
         }
