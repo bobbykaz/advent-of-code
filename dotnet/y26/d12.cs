@@ -118,19 +118,19 @@ namespace y26 {
                 Mundane.G.Print();
             }
             
-            public Pos Left = new Pos(0, 0);
-            public Pos Right = new Pos(0, 0);
-            public Pos Top = new Pos(0, 0);
-            public Pos Bottom = new Pos(0, 0);
+            public RoomPos Left = new RoomPos(0, 0, "");
+            public RoomPos Right = new RoomPos(0, 0, "");
+            public RoomPos Top = new RoomPos(0, 0, "");
+            public RoomPos Bottom = new RoomPos(0, 0, "");
 
             public void Init() {
                 var midWidth = G.Width / 2;
                 var midHeight = G.Height / 2;
                 
-                Left = new Pos(midHeight, 0);
-                Right = new Pos(midHeight, G.LastColIndex);
-                Top = new Pos(0, midWidth);
-                Bottom = new Pos(G.LastRowIndex, midWidth);
+                Left = new RoomPos(midHeight, 0, "L");
+                Right = new RoomPos(midHeight, G.LastColIndex, "R");
+                Top = new RoomPos(0, midWidth, "U");
+                Bottom = new RoomPos(G.LastRowIndex, midWidth, "U");
 
                 for (int i = 0; i < 9; i++) {
                     // do we need 8 or 9? levels to memos?
@@ -145,7 +145,7 @@ namespace y26 {
                 var RD = Cost(0,"R", "D");
             }
 
-            public Pos DirToPos(string dir) {
+            public RoomPos DirToPos(string dir) {
                 var rslt = dir switch {
                     "U" => Top,
                     "D" => Bottom,
@@ -180,7 +180,45 @@ namespace y26 {
                 }
                 return _costs[level][lookup];
             }
+
+            private long CostLevel0(string dirFrom, string dirTo) {
+                var start = DirToPos(dirFrom);
+                var end = DirToPos(dirTo);
+                var lookup = $"{start}-{end}";
+                if (!_costs[0].ContainsKey(lookup)) {
+                    var queue = new Queue<(RoomPos, long)>();
+                    var visited = new HashSet<string>();
+                    queue.Enqueue((start, 0L));
+                    visited.Add(start.ToString());
+
+                    var found = false;
+                    while(!found && queue.Any()) {
+                        var (curPos, curCost) = queue.Dequeue();
+
+                    }
+                    //room level BFS - instead of moving cell by cell, you move from edge to edge.
+                    // L -> R in one cell is the cost of the grid below it
+                    // R -> transit cell -> L is 1
+                    // check what maps actually have exits 'out' of the map (can connect to higher levels) for a simplification
+                    throw new Exception("Not implemented");
+                    
+                    var revlookup = $"{end}-{start}";
+                    // _costs[0][lookup] = cost;
+                    // _costs[0][revlookup] = cost;
+                }
+                return _costs[0][lookup];
+            }
+
+            public static Dictionary<char, Room> RoomMap = [];
             
+        }
+
+        private record RoomPos(int R, int C, string Edge) {
+            public override string ToString() {
+                return $"{R}-{C}-{Edge}";
+            }
+
+            public string Key { get { return ToString(); } }
         }
 
         public D12() : base(26, 12) {
@@ -190,6 +228,7 @@ namespace y26 {
 
         public override string P1() {
             var rooms = Parse();
+            Room.RoomMap = rooms;
             
             // Memoize: BFS through the mundane grid to get the shortest path from side to side
             // Memoize: Do 1 level of expansion, use the above calculated values to
